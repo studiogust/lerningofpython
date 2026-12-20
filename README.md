@@ -2,14 +2,19 @@
 
 中学生向けのPython入門サイトです。ビルド作業は不要で、このフォルダをそのままCloudflareに置けば動きます。
 
-## Cloudflareへのデプロイ（いちばんかんたんな方法）
+## Cloudflareへのデプロイ（GitHubから自動）
 
-1. Cloudflareのダッシュボードを開き、「Workers & Pages」→「作成」→「Pages」→「アセットをアップロード（Upload assets）」を選ぶ
-2. プロジェクト名を決める（例：`hajimete-python`）
-3. このフォルダ（`index.html` が入っているフォルダ）をまるごとドラッグ＆ドロップ
-4. 「デプロイ」を押すと `https://プロジェクト名.pages.dev` で公開されます
+このリポジトリの `main` ブランチにコミットすると、Cloudflare Pagesが自動で公開し直します。最初に1回だけ、次の設定をします。
 
-GitHub連携で公開する場合は、このフォルダをリポジトリに入れて、ビルドコマンドは空欄、出力ディレクトリはこのフォルダを指定してください。
+1. Cloudflareのダッシュボードで「Workers & Pages」→「作成」→「Pages」→「Gitに接続（Import an existing Git repository）」
+2. GitHubアカウントを連携し、`studiogust/lerningofpython` を選ぶ
+3. ビルドの設定
+   - フレームワーク プリセット：なし（None）
+   - ビルドコマンド：空欄
+   - ビルド出力ディレクトリ：`/`（空欄でも可）
+4. 「保存してデプロイ」
+
+ビルド作業はありません。リポジトリの中身がそのまま公開されます。
 
 ## しくみ
 
