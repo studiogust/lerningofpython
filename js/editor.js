@@ -53,7 +53,7 @@ export function createEditor(host, { code = "", file = "main.py", onChange, extr
       <div class="gm-text" aria-live="polite"></div>
       <button type="button" class="gm-again" hidden>↺ もう一度あそぶ</button>
       <div class="gm-pad">${[["left", "←"], ["up", "↑"], ["down", "↓"], ["right", "→"], ["space", "スペース"]].map(([k, l]) => `<button type="button" data-key="${k}" aria-label="${k}">${l}</button>`).join("")}</div>
-      <div class="gm-help">パソコンは矢印キーとスペースキーでも動かせます。マスをタップ（クリック）すると on_click() が呼ばれます。</div>
+      <div class="gm-help">パソコンはキーボードでも動かせます。マスをタップ（クリック）すると on_click() が呼ばれます。</div>
     </div>
     <div class="con" hidden>
       <div class="con-head"><span>実行結果</span><span class="con-state"></span></div>
@@ -291,6 +291,9 @@ export function createEditor(host, { code = "", file = "main.py", onChange, extr
     let frame = res.frame;
     draw(frame);
     setTimeout(() => gm.scrollIntoView({ block: "nearest", behavior: "smooth" }), 50);
+    // コードの中に "left" などが書いてあるキーのボタンだけ出す（1つもなければ全部出す）
+    const used = new Set([...sess.code.matchAll(/["'](left|right|up|down|space)["']/g)].map((m) => m[1]));
+    gm.querySelectorAll(".gm-pad button").forEach((b) => (b.hidden = used.size > 0 && !used.has(b.dataset.key)));
     gm.querySelector(".gm-pad").hidden = !res.has.includes("on_key");
     gm.querySelector(".gm-help").hidden = !res.has.length;
     const again = gm.querySelector(".gm-again");
