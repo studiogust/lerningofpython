@@ -44,8 +44,8 @@ function block(b, li, bi) {
       return `<div class="quiz" data-quiz="${k}"><b>クイズ</b><div class="q">${b.q}</div><div class="choices">${b.c.map((c, i) => `<button type="button" data-i="${i}">${esc(c)}</button>`).join("")}</div><div class="why" hidden></div></div>`;
     }
     case "try":
-      return `<section class="try" data-try="${li}-${bi}">
-        <div class="try-head"><span>練習問題 ${esc(b.id)}</span>${prog.tries[b.id] ? '<span class="ok">クリア済み</span>' : ""}</div>
+      return `<section class="try${b.case ? " case" : ""}" data-try="${li}-${bi}">
+        <div class="try-head"><span>${b.case ? "ケーススタディ" : "練習問題"} ${esc(b.id)}</span>${prog.tries[b.id] ? '<span class="ok">クリア済み</span>' : ""}</div>
         <div class="try-body">
           <div class="try-q">${b.q}</div>
           ${b.en ? `<details class="try-en"><summary>英語の授業だと、こんなふうに書かれるよ</summary><p>${esc(b.en)}</p></details>` : ""}
@@ -95,7 +95,13 @@ async function checkTry(b, code) {
       return { ok: false, msg: `${when}エラーが出ました：${ex.line ? ex.line + "行目 " : ""}${ex.title}`, out: r.out, err: r.error };
     }
     const o = norm(r.out);
-    if (t.exact !== undefined && o !== t.exact) return { ok: false, msg: `${when}表示がお手本と少しちがうよ。スペースや記号も見てみよう。`, out: o, expect: t.exact };
+    if (t.exact !== undefined && o !== t.exact) {
+      const A = o.split("\n"), B = t.exact.split("\n");
+      let k = 0;
+      while (k < Math.max(A.length, B.length) && A[k] === B[k]) k++;
+      const diff = k >= B.length ? `お手本は${B.length}行で終わりだけど、まだ表示が続いているよ。` : k >= A.length ? `${k + 1}行目からの表示が足りないよ。お手本では「${esc(B[k])}」が出るはず。` : `${k + 1}行目がちがうよ。あなたは「${esc(A[k])}」、お手本は「${esc(B[k])}」。`;
+      return { ok: false, msg: `${when}${diff}スペースや記号も見てみよう。`, out: o, expect: t.exact };
+    }
     if (t.lines) {
       const L = o.split("\n");
       let i = 0;

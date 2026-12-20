@@ -284,3 +284,5 @@ pre.sample { font-family: var(--mono); background: var(--codebg); color: var(--c
 .linecount span:last-child { font-family: var(--mono); font-weight: 600; text-align: right; }
 .gm-again { border: 0; border-radius: 999px; background: #24375f; color: #fff; font-weight: 800; padding: 6px 16px; min-height: 40px; font-size: 14px; }
 .gm-again.big { background: #ffd43b; color: #1b2440; font-size: 18px; padding: 10px 26px; min-height: 52px; box-shadow: 0 4px 0 #c9a200; animation: pop .4s ease-out; }
+.try.case { border-color: var(--coral); }
+.try.case .try-head { background: var(--coral); }
