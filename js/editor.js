@@ -173,7 +173,7 @@ export function createEditor(host, { code = "", file = "main.py", onChange, extr
     out.scrollTop = out.scrollHeight;
   }
   function showError(err) {
-    const ex = explain(err);
+    const ex = explain(err, ta.value);
     badLine = ex.line || null;
     paint();
     errBox.hidden = false;
@@ -314,6 +314,9 @@ export function createEditor(host, { code = "", file = "main.py", onChange, extr
       return;
     }
     conState.textContent = "ゲーム中（■停止で終わり）";
+    // コードを書く場所にカーソルがあると矢印キーが届かないので、ゲーム画面に移す
+    cv.tabIndex = 0;
+    if (document.activeElement === ta) cv.focus({ preventScroll: true });
     const onKey = (e) => {
       const k = KEYS[e.key];
       if (!k || e.target.closest("textarea, input, select")) return;

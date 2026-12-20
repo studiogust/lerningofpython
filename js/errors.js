@@ -83,8 +83,9 @@ export const ERROR_DICT = [
   },
 ];
 
-function syntaxDetail(msg) {
+function syntaxDetail(msg, src) {
   const m = msg || "";
+  if (/\belse\s+if\b/.test(src || "")) return "「else if」は Python では <code>elif</code> と書きます。";
   if (/invalid character|non-printable character U\+3000|U\+3000|U\+FF/.test(m))
     return "全角の文字（（ ） ： ＝ ” や全角スペースなど）が、コードの部分に混ざっています。日本語入力をオフにして、半角で打ち直しましょう。\" \" の中の文字は全角でもOKです。";
   if (/unterminated string/.test(m)) return "\" または ' が閉じていません。文字のはじめと終わりの両方に \" を付けましょう。";
@@ -105,7 +106,7 @@ function syntaxDetail(msg) {
 }
 
 // err: {type, msg, lineno, text}
-export function explain(err) {
+export function explain(err, src = "") {
   const t = err.type;
   const msg = err.msg || "";
   let title = "エラーが起きました";
@@ -114,11 +115,19 @@ export function explain(err) {
   if (known) title = known.title;
 
   if (t === "SyntaxError" || t === "IndentationError" || t === "TabError") {
-    body = t === "SyntaxError" ? syntaxDetail(msg) : syntaxDetail(msg) || known.body;
+    body = syntaxDetail(msg, src);
     if (t === "TabError") body = "タブとスペースが混ざっています。字下げはスペース4つにそろえましょう。";
   } else if (t === "NameError") {
     const m = msg.match(/name '(.+?)' is not defined/);
     const n = m ? m[1] : "";
+    if (/^(true|false|none)$/.test(n)) {
+      body = `<b>${n[0].toUpperCase() + n.slice(1)}</b> のように、最初の文字を大文字にしましょう。True・False・None は大文字で始まる特別な言葉です。`;
+      return { title, body, line: err.lineno };
+    }
+    if (/^(Print|Input|Int|Str|Len|Range|If|For|While|Def)$/.test(n)) {
+      body = `Python は大文字と小文字を区別します。<b>${n.toLowerCase()}</b> のように小文字で書きましょう。`;
+      return { title, body, line: err.lineno };
+    }
     body = `「<b>${esc(n)}</b>」という名前が見つかりません。<br>・変数を作る前に使っていませんか？<br>・スペル（大文字・小文字も）は合っていますか？<br>・文字として表示したいなら "${esc(n)}" のように " で囲みましょう。`;
     const d = msg.match(/Did you mean: '(.+?)'/);
     if (d) body += `<br>もしかして「<b>${esc(d[1])}</b>」のことかも？`;

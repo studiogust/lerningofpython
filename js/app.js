@@ -91,7 +91,7 @@ async function checkTry(b, code) {
       return { ok: false, msg: `${when}${r.error.msg}` };
     }
     if (r.status === "error") {
-      const ex = explain(r.error);
+      const ex = explain(r.error, code);
       return { ok: false, msg: `${when}エラーが出ました：${ex.line ? ex.line + "行目 " : ""}${ex.title}`, out: r.out, err: r.error };
     }
     const o = norm(r.out);
