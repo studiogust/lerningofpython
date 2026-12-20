@@ -54,6 +54,8 @@ def _get(x, y):
     return _gs["cells"].get((x, y), {}).get("c")
 
 def _text(s=""):
+    if _gs["over"]:
+        return  # ゲームオーバーのメッセージは消さない
     _gs["text"] = str(s)
     _gs["dirty"] = True
 
@@ -75,7 +77,7 @@ def _colored():
     return sorted([k for k, v in _gs["cells"].items() if v.get("c")], key=lambda p: (p[1], p[0]))
 
 for _n, _f in {"screen": _screen, "fill": _fill, "mark": _mark, "erase": _erase, "clear": _clear,
-               "get": _get, "text": _text, "speed": _speed, "over": _over, "_is_over": _is_over, "_colored": _colored}.items():
+               "get": _get, "text": _text, "speed": _speed, "over": _over, "is_over": _is_over, "_is_over": _is_over, "_colored": _colored}.items():
     setattr(game, _n, _f)
 sys.modules["game"] = game
 

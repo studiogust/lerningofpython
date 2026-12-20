@@ -44,6 +44,34 @@ const txt = (x, y, s, size = 18, cls = "t", anchor = "middle", weight = 500) =>
 const diamond = (cx, cy, w, h, cls = "y") => `<path class="${cls}" d="M${cx} ${cy - h / 2} L${cx + w / 2} ${cy} L${cx} ${cy + h / 2} L${cx - w / 2} ${cy} Z"/>`;
 
 export const FIGS = {
+  rotate: () => {
+    const cell = (ox, oy, pts, cls, c = 30) => pts.map(([x, y]) => `<rect class="${cls}" x="${ox + x * c}" y="${oy + y * c}" width="${c - 3}" height="${c - 3}" rx="5"/>`).join("") +
+      `<circle class="r" cx="${ox + 13}" cy="${oy + 13}" r="5"/>`;
+    const T = [[-1, 0], [0, 0], [1, 0], [0, -1]];
+    const R = T.map(([x, y]) => [-y, x]);
+    return svg(640, 250, `
+      ${cell(110, 110, T, "b")}
+      ${txt(125, 200, "(-1,0) (0,0) (1,0) (0,-1)", 14, "t m")}
+      ${arrow(220, 115, 300, 115)}${txt(260, 100, "回転", 15, "t", "middle", 700)}
+      ${cell(410, 110, R, "g")}
+      ${txt(425, 200, "(0,-1) (0,0) (0,1) (1,0)", 14, "t m")}
+      ${box(150, 214, 340, 32, "code", 8)}${txt(320, 236, "(x, y) → (-y, x)", 17, "w m")}
+      ${txt(560, 112, "赤い点 = (0, 0)", 14, "r", "middle", 700)}${txt(560, 136, "ここを中心に回る", 14)}
+      ${txt(125, 40, "回す前", 16, "t", "middle", 700)}${txt(425, 40, "右に90度回した後", 16, "t", "middle", 700)}
+    `, "ブロックの回転。各マスの座標 x,y を -y,x に変えると90度回る");
+  },
+
+  lineclear: () =>
+    svg(640, 240, `
+      ${[0, 1, 2, 3].map((r) => [0, 1, 2, 3, 4, 5].map((c) => { const full = r === 2; const on = full || (r === 3 && c !== 2) || (r === 1 && c === 1); return `<rect class="${on ? (full ? "y" : "b") : "bx"}" x="${40 + c * 30}" y="${40 + r * 30}" width="27" height="27" rx="4"/>`; }).join("")).join("")}
+      ${txt(255, 125, "← そろった！", 15, "r", "start", 700)}
+      ${arrow(350, 100, 410, 100)}
+      ${[0, 1, 2, 3].map((r) => [0, 1, 2, 3, 4, 5].map((c) => { const on = (r === 3 && c !== 2) || (r === 2 && c === 1); return `<rect class="${on ? "b" : "bx"}" x="${430 + c * 30}" y="${40 + r * 30}" width="27" height="27" rx="4"/>`; }).join("")).join("")}
+      ${txt(130, 185, "field.pop(y) で消して", 15, "t m")}
+      ${txt(520, 185, "field.insert(0, 空の行)", 15, "t m")}
+      ${txt(320, 222, "上の行が1段ずつ下がる", 16, "t", "middle", 700)}
+    `, "そろった行を消し、いちばん上に空の行を足すと、上の行が1段下がる"),
+
   grid: () =>
     svg(640, 270, `
       ${txt(150, 26, "board[y][x]", 20, "t m", "middle", 700)}

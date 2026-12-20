@@ -1,5 +1,5 @@
 // カリキュラム（レッスンの中身）
-import { GAME_LESSONS, RACING } from "./games.js";
+import { GAME_LESSONS, RACING, TETRIS, TTT_TAP } from "./games.js";
 
 // ブロックの種類:
 //  p=文章  h=小見出し  fig=図解  code=動かせる例  say=ニョロのひとこと  point=大事なポイント
@@ -12,7 +12,7 @@ export const PARTS = [
   { name: "くり返し", lessons: [8, 9] },
   { name: "道具をふやす", lessons: [10, 11] },
   { name: "ゲームを作る", lessons: [12, 13] },
-  { name: "ゲームを作ろう編", lessons: [14, 15, 16, 17, 18, 19], dev: true },
+  { name: "ゲームを作ろう編", lessons: [14, 15, 16, 17, 18, 19, 20, 21, 22, 23], dev: true },
 ];
 
 export const LESSONS = [
@@ -364,5 +364,7 @@ export const TEMPLATES = [
   { name: "じゃんけん", code: LESSONS[13].blocks.find((b) => b.t === "code").code },
   { name: "○×ゲーム", code: GAME_LESSONS[1].blocks.find((b) => b.t === "code").code },
   { name: "レーシング", code: RACING },
+  { name: "○×（タップ版）", code: TTT_TAP },
+  { name: "テトリス", code: TETRIS },
   { name: "かけ算クイズ", code: 'import random\n\nscore = 0\nfor i in range(5):\n    a = random.randint(2, 9)\n    b = random.randint(2, 9)\n    ans = int(input(f"{a} x {b} = "))\n    if ans == a * b:\n        print("正解！")\n        score += 1\n    else:\n        print(f"ざんねん、答えは {a * b}")\nprint(f"5問中 {score}問 正解")' },
 ];

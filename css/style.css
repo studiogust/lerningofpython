@@ -278,7 +278,7 @@ pre.sample { font-family: var(--mono); background: var(--codebg); color: var(--c
 .say.dev div::before { content: "ニョロ（開発者モード）"; color: var(--blue); }
 .lhead.dev { background: var(--navy); }
 .linecount { display: flex; flex-direction: column; gap: 8px; margin: 16px 0; }
-.linecount div { display: grid; grid-template-columns: 9em minmax(0, 1fr) 4em; gap: 10px; align-items: center; font-size: 15px; }
+.linecount div { display: grid; grid-template-columns: 10em minmax(0, 1fr) 5em; gap: 10px; align-items: center; font-size: 15px; }
 .linecount i { display: block; height: 18px; border-radius: 6px; background: var(--band); }
 .linecount div.goal i { background: var(--coral); }
 .linecount span:last-child { font-family: var(--mono); font-weight: 600; text-align: right; }

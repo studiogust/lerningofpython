@@ -246,7 +246,7 @@ function pageLesson(li) {
     save();
     const c = app.querySelector(".clear");
     c.classList.add("done");
-    c.querySelector("p").textContent = li === 13 ? "卒業おめでとう！ もっと作りたくなったら、ゲームを作ろう編へ！" : li < LESSONS.length - 1 ? "クリアおめでとう！ 次のレッスンへ進もう。" : "ここまでクリア！ G7からのテトリス編は準備中です。";
+    c.querySelector("p").textContent = li === 13 ? "卒業おめでとう！ もっと作りたくなったら、ゲームを作ろう編へ！" : li < LESSONS.length - 1 ? "クリアおめでとう！ 次のレッスンへ進もう。" : "ゲームを作ろう編もクリア！ 本当におつかれさま！";
     c.querySelector("button").textContent = "✓ クリア済み";
   };
 }

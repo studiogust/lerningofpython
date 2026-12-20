@@ -98,6 +98,179 @@ def update():
     draw()
     check_hit()`;
 
+export const TTT_TAP = `import game
+
+game.screen(3, 3)
+board = [[" ", " ", " "],
+         [" ", " ", " "],
+         [" ", " ", " "]]
+turn = "O"
+count = 0
+colors = {"O": "cyan", "X": "pink"}
+game.text("O の番です。マスをタップしてね")
+
+def winner():
+    lines = []
+    for i in range(3):
+        lines.append(board[i])                                  # よこ
+        lines.append([board[0][i], board[1][i], board[2][i]])   # たて
+    lines.append([board[0][0], board[1][1], board[2][2]])       # ななめ
+    lines.append([board[0][2], board[1][1], board[2][0]])       # ななめ
+    for line in lines:
+        if line[0] != " " and line[0] == line[1] == line[2]:
+            return line[0]
+    return None
+
+def put(x, y):
+    global turn, count
+    board[y][x] = turn
+    count += 1
+    game.mark(x, y, turn, colors[turn])
+    if winner():
+        game.over(f"{turn} の勝ち！")
+    elif count == 9:
+        game.over("引き分け")
+    else:
+        if turn == "O":
+            turn = "X"
+        else:
+            turn = "O"
+        game.text(f"{turn} の番です")
+
+def on_click(x, y):
+    if board[y][x] == " ":
+        put(x, y)`;
+
+export const TETRIS = `import random
+import game
+
+W = 10
+H = 20
+game.screen(W, H)
+game.speed(2)
+
+# 盤面：固まったブロックの色を入れる（None は空き）
+field = []
+for y in range(H):
+    field.append([None] * W)
+
+# 7種類のブロック：(0, 0) を中心にした4マスの座標と色
+SHAPES = [
+    ([(-1, 0), (0, 0), (1, 0), (2, 0)], "cyan"),      # I
+    ([(0, 0), (1, 0), (0, 1), (1, 1)], "yellow"),     # O
+    ([(-1, 0), (0, 0), (1, 0), (0, -1)], "purple"),   # T
+    ([(-1, -1), (-1, 0), (0, 0), (1, 0)], "blue"),    # J
+    ([(1, -1), (-1, 0), (0, 0), (1, 0)], "orange"),   # L
+    ([(0, -1), (1, -1), (-1, 0), (0, 0)], "green"),   # S
+    ([(-1, -1), (0, -1), (0, 0), (1, 0)], "red"),     # Z
+]
+
+def new_block():
+    cells, color = random.choice(SHAPES)
+    return {"cells": cells, "color": color, "x": 4, "y": 1}
+
+def can_put(cells, bx, by):
+    for cx, cy in cells:
+        x = bx + cx
+        y = by + cy
+        if x < 0 or x >= W or y >= H:
+            return False
+        if y >= 0 and field[y][x] is not None:
+            return False
+    return True
+
+def rotate(cells):
+    new_cells = []
+    for cx, cy in cells:
+        new_cells.append((-cy, cx))
+    return new_cells
+
+def move(dx, dy):
+    if can_put(block["cells"], block["x"] + dx, block["y"] + dy):
+        block["x"] += dx
+        block["y"] += dy
+        return True
+    return False
+
+def fix_block():
+    global block, score
+    # 1. ブロックを盤面に固める
+    for cx, cy in block["cells"]:
+        field[block["y"] + cy][block["x"] + cx] = block["color"]
+    # 2. そろった行を消して、いちばん上に空の行を足す
+    lines = 0
+    for y in range(H):
+        if None not in field[y]:
+            field.pop(y)
+            field.insert(0, [None] * W)
+            lines += 1
+    score += [0, 100, 300, 500, 800][lines]
+    game.speed(2 + score // 500)
+    # 3. 次のブロック。置けなければゲームオーバー
+    block = new_block()
+    if not can_put(block["cells"], block["x"], block["y"]):
+        game.over(f"ゲームオーバー！ スコア {score}")
+
+def draw():
+    game.clear()
+    for y in range(H):
+        for x in range(W):
+            if field[y][x] is not None:
+                game.fill(x, y, field[y][x])
+    for cx, cy in block["cells"]:
+        game.fill(block["x"] + cx, block["y"] + cy, block["color"])
+    game.text(f"スコア {score}")
+
+def on_key(key):
+    if key == "left":
+        move(-1, 0)
+    if key == "right":
+        move(1, 0)
+    if key == "down":
+        move(0, 1)
+    if key == "up" and block["color"] != "yellow":   # 四角は回さない
+        new_cells = rotate(block["cells"])
+        if can_put(new_cells, block["x"], block["y"]):
+            block["cells"] = new_cells
+    draw()
+
+def update():
+    if not move(0, 1):
+        fix_block()
+    draw()
+
+block = new_block()
+score = 0
+draw()`;
+
+export const CLASS_DEMO = `class Block:
+    def __init__(self, cells, color):
+        self.cells = cells
+        self.color = color
+        self.x = 4
+        self.y = 1
+
+    def rotate(self):
+        new_cells = []
+        for cx, cy in self.cells:
+            new_cells.append((-cy, cx))
+        self.cells = new_cells
+
+    def positions(self):
+        result = []
+        for cx, cy in self.cells:
+            result.append((self.x + cx, self.y + cy))
+        return result
+
+t = Block([(-1, 0), (0, 0), (1, 0), (0, -1)], "purple")
+print(t.color, t.positions())
+t.x += 2
+t.rotate()
+print(t.color, t.positions())
+
+o = Block([(0, 0), (1, 0), (0, 1), (1, 1)], "yellow")
+print(o.color, o.positions())`;
+
 export const GAME_LESSONS = [
   // ───────────────────────── G1
   {
@@ -142,7 +315,7 @@ export const GAME_LESSONS = [
       { t: "h", h: "完成したゲーム" },
       { t: "p", h: "実行して、だれかと2人で（1人2役でも）遊んでみましょう。マスの場所は「よこ」と「たて」の数字で入力します。" },
       { t: "code", code: TTT, file: "tictactoe.py" },
-      { t: "say", h: "34行で本物のゲームが1つできたね！ 文字だけでも、ちゃんと遊べるでしょ？" },
+      { t: "say", h: "40行くらいで本物のゲームが1つできたね！ 文字だけでも、ちゃんと遊べるでしょ？" },
       { t: "p", h: "<b>まだ弱いところ</b>：3 や -1 を入力するとエラーになったり、変な場所に置けたりします。どう直せばいいか考えてみよう（ヒント：<code>if x < 0 or x > 2:</code>）。" },
       { t: "quiz", q: "○×ゲームで、3つ並んだかを調べるラインは全部で何本？", c: ["6本", "8本", "9本"], a: 1, why: "よこ3本＋たて3本＋ななめ2本で8本です。" },
       { t: "try", id: "G2-1", q: "winner() 関数が、まだ<b>ななめ</b>を調べていません。ななめの2本を lines に追加して、完成させてください。", en: "Complete the winner function so that it also checks the two diagonals.", starter: 'board = [["X", "O", " "],\n         ["O", "X", " "],\n         [" ", " ", "X"]]\n\ndef winner():\n    lines = []\n    for i in range(3):\n        lines.append(board[i])                                  # よこ\n        lines.append([board[0][i], board[1][i], board[2][i]])   # たて\n    # ここに、ななめの2本を追加しよう\n\n    for line in lines:\n        if line[0] != " " and line[0] == line[1] == line[2]:\n            return line[0]\n    return None\n\nprint(winner())', tests: [{ lines: ["X"], after: 'board[:] = [["X","O"," "],["O","X"," "],[" "," ","X"]]\nassert winner() == "X", "左上から右下へのななめが、調べられていないよ"\nboard[:] = [[" "," ","O"],[" ","O","X"],["O","X"," "]]\nassert winner() == "O", "右上から左下へのななめが、調べられていないよ"\nboard[:] = [["X","O","X"],["X","O","O"],["O","X","X"]]\nassert winner() is None, "だれも3つ並んでいない時は None を返そう"' }], hints: ["左上から右下は board[0][0]、board[1][1]、board[2][2] です。", "lines.append([board[0][0], board[1][1], board[2][2]])", "もう1本は board[0][2]、board[1][1]、board[2][0]"], answer: 'board = [["X", "O", " "],\n         ["O", "X", " "],\n         [" ", " ", "X"]]\n\ndef winner():\n    lines = []\n    for i in range(3):\n        lines.append(board[i])                                  # よこ\n        lines.append([board[0][i], board[1][i], board[2][i]])   # たて\n    lines.append([board[0][0], board[1][1], board[2][2]])\n    lines.append([board[0][2], board[1][1], board[2][0]])\n    for line in lines:\n        if line[0] != " " and line[0] == line[1] == line[2]:\n            return line[0]\n    return None\n\nprint(winner())' },
@@ -255,26 +428,120 @@ export const GAME_LESSONS = [
       { t: "try", id: "G6-1", q: "ぶつかったらすぐゲームオーバー、ではなく<b>ライフ制</b>にしよう。変数 <b>life</b> を 3 で始めて、ぶつかったら life を1へらし、<b>岩を全部消して</b>（rocks = []）続ける。life が 0 になったら game.over() にしてください。", en: "Give the player three lives. Lose one life on each crash, and end the game when no lives are left.", starter: RACING, file: "racing.py", tests: [{ after: 'assert "life" in globals(), "変数 life を作ろう（life = 3）"\nassert life == 3, "life は 3 から始めよう"\nrocks = [[car, 9]]\ncheck_hit()\nassert life == 2, "ぶつかったら life を1へらそう（check_hit の中で）"\nassert not game._is_over(), "life が残っている間は、game.over() を呼ばないでね"\ncheck_hit()\nassert life == 2, "ぶつかった岩を消さないと、同じ岩で何回もへってしまうよ（rocks = []）"\nrocks = [[car, 9]]\ncheck_hit()\nrocks = [[car, 9]]\ncheck_hit()\nassert life == 0 and game._is_over(), "life が 0 になったら game.over() を呼ぼう"' }], hints: ["score = 0 の下に life = 3 を足します。", "check_hit() の最初に global life, rocks と書きます。", "ぶつかったら life -= 1 と rocks = []。そのあと if life == 0: で game.over(...)。最後に return でぬけると安全です。"], answer: RACING.replace("score = 0\n", "score = 0\nlife = 3\n").replace('def check_hit():\n    for rock in rocks:\n        if rock[0] == car and rock[1] == 9:\n            game.over(f"ゲームオーバー！ スコア {score}")', 'def check_hit():\n    global life, rocks\n    for rock in rocks:\n        if rock[0] == car and rock[1] == 9:\n            life -= 1\n            rocks = []\n            if life == 0:\n                game.over(f"ゲームオーバー！ スコア {score}")\n            return').replace('game.text(f"スコア {score}")', 'game.text(f"スコア {score}  ライフ {life}")') },
       { t: "h", h: "コードの量をくらべてみよう" },
       { t: "lines" },
-      { t: "p", h: "あなたはもう、40行くらいのゲームを読んで、改造できるようになりました。次はいよいよ <b>テトリス</b>。G7〜G10 で、盤面・ブロックの回転・ライン消去を作っていきます。" },
+      { t: "p", h: "あなたはもう、40行くらいのゲームを読んで、改造できるようになりました。次は G7 で○×ゲームを画面で遊べるようにしてから、G8・G9 でいよいよ <b>テトリス</b> を作ります。" },
       { t: "en", list: [["Avoid the obstacles falling from the top.", "上から落ちてくる障害物をよけなさい。"], ["The game speeds up as your score increases.", "スコアが上がるとゲームが速くなる。"], ["The player has three lives.", "プレイヤーにはライフが3つある。"]] },
       { t: "words", list: [["obstacle", "障害物", ""], ["lane", "レーン・車線", ""], ["collision", "衝突", "ぶつかること"], ["game over", "ゲームオーバー", ""], ["life", "ライフ・残りの命", ""], ["score", "スコア・得点", ""]] },
+    ],
+  },
+  // ───────────────────────── G7
+  {
+    label: "G7",
+    dev: true,
+    title: "○×ゲームをタップで遊ぼう",
+    en: "Tic-tac-toe on the game screen",
+    goal: "G2のルールをそのまま使って、タップで遊べる○×ゲームにする",
+    blocks: [
+      { t: "p", h: "G2で作った○×ゲームを、ゲーム画面でタップして遊べるようにします。じつは、<b>勝ちの判定 winner() は G2 とまったく同じ</b>。変わるのは「入力」と「表示」の部分だけです。" },
+      { t: "table", head: ["", "G2（文字版）", "G7（画面版）"], rows: [["置く場所を聞く", "input() を2回", "on_click(x, y)"], ["盤を見せる", "show() で print", "game.mark() でマスに書く"], ["勝ちの判定", "winner()", "winner()（同じ！）"], ["終わり", "break", "game.over()"]] },
+      { t: "code", code: TTT_TAP, file: "tictactoe_tap.py", note: "実行して、マスをタップ（クリック）して遊ぼう。" },
+      { t: "point", h: "ゲームの<b>ルール</b>（winner）と<b>見た目</b>（画面に書く部分）を分けて作っておくと、見た目だけ取りかえられます。本物のゲーム作りでも、とても大事な考え方です。" },
+      { t: "p", h: "<code>put(x, y)</code> は「マスに置いて、勝ち負けを調べて、番を交代する」関数です。<code>colors = {\"O\": \"cyan\", \"X\": \"pink\"}</code> は辞書で、<code>colors[turn]</code> で今の番の色を取り出しています。" },
+      { t: "quiz", q: "G2 から G7 に作りかえる時、変えなくてよかった関数は？", c: ["show()", "winner()", "input() を使う部分"], a: 1, why: "勝ち負けのルールは画面が変わっても同じなので、winner() はそのまま使えます。" },
+      { t: "try", id: "G7-1", q: "<b>コンピューター対戦</b>にしよう。あなた（O）が置いたら、コンピューターが<b>空いているマスにランダムに X を置く</b>ようにしてください。ゲームが終わっていたら（<code>game.is_over()</code> が True なら）置きません。", en: "Make the computer play X by choosing a random empty cell after each of your moves.", starter: TTT_TAP, file: "tictactoe_tap.py", tests: [{ after: 'on_click(1, 1)\n_o = sum(r.count("O") for r in board)\n_x = sum(r.count("X") for r in board)\nassert _o == 1 and _x == 1, "O を置いたあと、コンピューターが X を1つ置いてほしいな"\non_click(1, 1)\nassert sum(r.count("X") for r in board) == 1, "置いてあるマスをタップしても、何も起きないようにしよう"\nfor _i in range(4):\n    if game.is_over():\n        break\n    _e = [(x, y) for y in range(3) for x in range(3) if board[y][x] == " "]\n    on_click(*_e[0])\nassert sum(r.count("X") for r in board) <= sum(r.count("O") for r in board), "X が O より多くなっているよ"' }], hints: ["import random を最初に足します。", "空いているマスを集める：for y in range(3): for x in range(3): if board[y][x] == \" \": empty.append((x, y))", "x, y = random.choice(empty) で1つ選んで put(x, y)。on_click の中で、put のあと if not game.is_over(): cpu()"], answer: TTT_TAP.replace("import game\n", "import random\nimport game\n").replace('def on_click(x, y):\n    if board[y][x] == " ":\n        put(x, y)', 'def cpu():\n    empty = []\n    for y in range(3):\n        for x in range(3):\n            if board[y][x] == " ":\n                empty.append((x, y))\n    x, y = random.choice(empty)\n    put(x, y)\n\ndef on_click(x, y):\n    if board[y][x] != " ":\n        return\n    put(x, y)\n    if not game.is_over():\n        cpu()') },
+      { t: "en", list: [["Let the player click on a cell to place a mark.", "プレイヤーがマスをクリックして印を置けるようにしなさい。"], ["The computer chooses a random empty cell.", "コンピューターは空いているマスをランダムに選ぶ。"]] },
+      { t: "words", list: [["cell", "マス", ""], ["empty", "空の", ""], ["opponent", "対戦相手", ""], ["separate", "分ける", "ルールと見た目を分ける"], ["reuse", "再利用する", "同じコードをまた使う"]] },
+    ],
+  },
+  // ───────────────────────── G8
+  {
+    label: "G8",
+    dev: true,
+    title: "テトリスの部品を作ろう",
+    en: "Tetris parts: blocks, rotation and collisions",
+    goal: "ブロックの形・回転・当たり判定を、小さな関数として作る",
+    blocks: [
+      { t: "say", h: "いよいよテトリス！ いきなり全部は作らないよ。まずは部品を1つずつ作って、ためしてから組み立てよう。" },
+      { t: "h", h: "部品1：ブロックの形はマスの座標のリスト" },
+      { t: "p", h: "テトリスのブロックは、どれも4つのマスでできています。中心のマスを <code>(0, 0)</code> として、残りのマスがどこにあるかを座標で書きます。" },
+      { t: "code", code: 'T = [(-1, 0), (0, 0), (1, 0), (0, -1)]\n\nfor cx, cy in T:\n    print("x:", cx, " y:", cy)' },
+      { t: "p", h: "<code>(-1, 0)</code> のように ( ) で囲んだものを<b>タプル</b>と言います。リストと似ていますが、中身を変えられない「セット」です。<code>for cx, cy in T:</code> と書くと、タプルの中身を cx と cy に分けて取り出せます。" },
+      { t: "h", h: "部品2：回転" },
+      { t: "fig", f: "rotate" },
+      { t: "p", h: "各マスの座標 <code>(x, y)</code> を <code>(-y, x)</code> に変えると、ブロック全体が<b>90度回ります</b>。下のコードで、↑ キーを押してためしてみましょう。" },
+      { t: "code", code: 'import game\n\ngame.screen(5, 5)\nT = [(-1, 0), (0, 0), (1, 0), (0, -1)]\n\ndef rotate(cells):\n    new_cells = []\n    for cx, cy in cells:\n        new_cells.append((-cy, cx))\n    return new_cells\n\ndef draw():\n    game.clear()\n    for cx, cy in T:\n        game.fill(2 + cx, 2 + cy, "purple")\n    game.text("↑ で回転")\n\ndef on_key(key):\n    global T\n    if key == "up":\n        T = rotate(T)\n    draw()\n\ndraw()', file: "rotate.py" },
+      { t: "h", h: "部品3：当たり判定" },
+      { t: "p", h: "ブロックを動かしたり回したりする前に、<b>「そこに置けるか」</b>を調べます。置けないのは次の3つの時です。<br>① 左右の壁からはみ出す（x が 0 より小さい、または 幅 以上）<br>② 床より下に出る（y が 高さ 以上）<br>③ 盤面に、もう固まったブロックがある" },
+      { t: "code", code: 'W = 10\nH = 20\nfield = []\nfor y in range(H):\n    field.append([None] * W)\nfield[19][4] = "gray"   # 下に固まったブロックが1つ\n\ndef can_put(cells, bx, by):\n    for cx, cy in cells:\n        x = bx + cx\n        y = by + cy\n        if x < 0 or x >= W or y >= H:\n            return False\n        if y >= 0 and field[y][x] is not None:\n            return False\n    return True\n\nT = [(-1, 0), (0, 0), (1, 0), (0, -1)]\nprint(can_put(T, 4, 5))    # まん中の上のほう\nprint(can_put(T, 0, 5))    # 左の壁からはみ出す\nprint(can_put(T, 4, 19))   # 固まったブロックと重なる', file: "can_put.py" },
+      { t: "point", h: "ブロックの場所は「中心の座標 (bx, by)」＋「各マスのずれ (cx, cy)」で計算します。<code>x = bx + cx</code>、<code>y = by + cy</code> がそのマスの本当の場所です。" },
+      { t: "quiz", q: "(x, y) を (-y, x) に変えると、(2, 0) のマスはどこへ行く？", c: ["(0, 2)", "(-2, 0)", "(0, -2)"], a: 0, why: "x=2、y=0 なので (-0, 2) = (0, 2) です。" },
+      { t: "try", id: "G8-1", q: "can_put() が、まだ<b>左右の壁</b>しか調べていません。<b>床</b>（y が H 以上）と、<b>固まったブロック</b>（field[y][x] が None ではない）も調べるようにしてください。", en: "Complete can_put so that it also checks the floor and the blocks already on the field.", starter: 'W = 10\nH = 20\nfield = []\nfor y in range(H):\n    field.append([None] * W)\n\ndef can_put(cells, bx, by):\n    for cx, cy in cells:\n        x = bx + cx\n        y = by + cy\n        if x < 0 or x >= W:\n            return False\n        # ここに床と、固まったブロックのチェックを足そう\n\n    return True\n', tests: [{ after: '_T = [(-1, 0), (0, 0), (1, 0), (0, -1)]\nassert can_put(_T, 4, 5) == True, "何もない所には置けるはず"\nassert can_put(_T, 0, 5) == False, "左の壁からはみ出す時は False"\nassert can_put(_T, 4, 20) == False, "床より下（y が H 以上）は False にしよう"\nfield[10][4] = "gray"\nassert can_put(_T, 4, 10) == False, "固まったブロックと重なる時は False にしよう"\nassert can_put(_T, 4, 12) == True, "重ならない時は True"\nassert can_put(_T, 4, 0) == True, "画面の上に少しはみ出す（y が 0 より小さい）のはOKにしよう"' }], hints: ["床のチェック：if y >= H: return False", "ブロックのチェック：if y >= 0 and field[y][x] is not None: return False", "y >= 0 を先に調べるのは、field[-1] だといちばん下の行を見てしまうからです。"], answer: 'W = 10\nH = 20\nfield = []\nfor y in range(H):\n    field.append([None] * W)\n\ndef can_put(cells, bx, by):\n    for cx, cy in cells:\n        x = bx + cx\n        y = by + cy\n        if x < 0 or x >= W:\n            return False\n        if y >= H:\n            return False\n        if y >= 0 and field[y][x] is not None:\n            return False\n    return True\n' },
+      { t: "try", id: "G8-2", q: "回転の関数 <b>rotate(cells)</b> を自分で書いてください。各マスの (x, y) を (-y, x) にした新しいリストを返します。", en: "Write a function that rotates a block by 90 degrees.", starter: 'def rotate(cells):\n    new_cells = []\n    # ここに書こう\n    return new_cells\n\nprint(rotate([(-1, 0), (0, 0), (1, 0), (0, -1)]))', tests: [{ after: 'assert rotate([(2, 0)]) == [(0, 2)], "(2, 0) を回すと (0, 2) になるはず"\n_T = [(-1, 0), (0, 0), (1, 0), (0, -1)]\nassert rotate(_T) == [(0, -1), (0, 0), (0, 1), (1, 0)], "T の形がうまく回っていないみたい"\nassert rotate(rotate(rotate(rotate(_T)))) == _T, "4回まわすと元にもどるはず"' }], hints: ["for cx, cy in cells: の中で new_cells.append(...) をします。", "new_cells.append((-cy, cx)) ※かっこが2重になるのに注意"], answer: 'def rotate(cells):\n    new_cells = []\n    for cx, cy in cells:\n        new_cells.append((-cy, cx))\n    return new_cells\n\nprint(rotate([(-1, 0), (0, 0), (1, 0), (0, -1)]))' },
+      { t: "en", list: [["Check whether the block can be placed at the new position.", "ブロックを新しい位置に置けるか調べなさい。"], ["Rotate the block 90 degrees clockwise.", "ブロックを時計回りに90度回転させなさい。"]] },
+      { t: "words", list: [["tuple", "タプル", "( ) で囲んだ、変えられないセット"], ["rotate", "回転する", ""], ["collision", "衝突・当たり判定", ""], ["wall / floor", "壁／床", ""], ["clockwise", "時計回り", ""], ["position", "位置", ""]] },
+    ],
+  },
+  // ───────────────────────── G9
+  {
+    label: "G9",
+    dev: true,
+    title: "テトリスを完成させよう",
+    en: "Finishing Tetris",
+    goal: "部品を組み立てて、落下・固定・ライン消去・ゲームオーバーのあるテトリスを完成させる",
+    blocks: [
+      { t: "p", h: "G8 の部品（形・回転・当たり判定）に、「落ちる」「固まる」「そろったら消える」を足して組み立てます。" },
+      { t: "table", head: ["部品", "関数", "やること"], rows: [["新しいブロック", "new_block()", "7種類からランダムに1つ選ぶ"], ["置けるか", "can_put()", "G8 で作った当たり判定"], ["回転", "rotate()", "G8 で作った (-y, x)"], ["動かす", "move(dx, dy)", "置ければ動かして True を返す"], ["固める・消す", "fix_block()", "盤面に固め、そろった行を消す"], ["かく", "draw()", "盤面と落ちているブロックをかく"]] },
+      { t: "h", h: "完成したテトリス" },
+      { t: "code", code: TETRIS, file: "tetris.py", note: "← → で移動、↑ で回転、↓ で速く落とす。" },
+      { t: "h", h: "落ちているブロックは辞書で覚える" },
+      { t: "p", h: "<code>block = {\"cells\": ..., \"color\": ..., \"x\": 4, \"y\": 1}</code> のように、ブロックの形・色・場所を1つの辞書にまとめています。<code>block[\"x\"] += 1</code> で右へ動きます。中身を変えるだけなら global はいりません（<code>block = new_block()</code> のように丸ごと入れかえる時だけ必要）。" },
+      { t: "h", h: "落ちて、固まって、次のブロックへ" },
+      { t: "p", h: "update() は毎回 <code>move(0, 1)</code> で1マス下へ動かそうとします。下に置けなくて <code>False</code> が返ってきたら、床かブロックについたということ。<code>fix_block()</code> で盤面 field に色を書きこんで固め、次のブロックを出します。新しいブロックが最初から置けなければ、ゲームオーバーです。" },
+      { t: "h", h: "そろった行を消す" },
+      { t: "fig", f: "lineclear" },
+      { t: "p", h: "<code>None not in field[y]</code> は「その行に空きが1つもない」という意味です。そろった行は <code>field.pop(y)</code> で取り出して捨て、<code>field.insert(0, [None] * W)</code> でいちばん上に空の行を足します。すると、上の行が全部1段ずつ下がります。" },
+      { t: "say", h: "参考にしたTkinterの記事は約300行。このテトリスは回転つきで約80行。画面やキー入力を game 道具箱がやってくれるから、テトリスのルールだけに集中できるんだ。" },
+      { t: "quiz", q: "update() で move(0, 1) が False を返したのは、どんな時？", c: ["ブロックが右の壁についた時", "ブロックがこれ以上下に動けない時", "ゲームオーバーの時"], a: 1, why: "下に1マス動かそうとして置けなかった = 床か、固まったブロックについた、ということです。" },
+      { t: "try", id: "G9-1", q: "<b>スペースキーで一気に下まで落とす</b>（ハードドロップ）機能を足してください。落としたら、すぐに固めて次のブロックにします。", en: "Add a hard drop: pressing space drops the block straight to the bottom.", starter: TETRIS, file: "tetris.py", tests: [{ after: 'for _y in range(H):\n    for _x in range(W):\n        field[_y][_x] = None\nblock = {"cells": [(-1, 0), (0, 0), (1, 0), (2, 0)], "color": "cyan", "x": 4, "y": 1}\non_key("space")\nassert field[19][3:7] == ["cyan"] * 4, "スペースで、いちばん下まで落ちて固まってほしいな"\nassert block["color"] != "cyan" or block["y"] == 1, "固めたあと、次のブロックが出てくるようにしよう（fix_block）"' }], hints: ['on_key に if key == "space": を足します。', "move(0, 1) は動けた時に True を返すので、while move(0, 1): と書くと、動けなくなるまで落とせます。中身は pass。", "ループのあとに fix_block()"], answer: TETRIS.replace('    if key == "down":\n        move(0, 1)\n', '    if key == "down":\n        move(0, 1)\n    if key == "space":\n        while move(0, 1):\n            pass\n        fix_block()\n') },
+      { t: "h", h: "もっと改造するなら" },
+      { t: "p", h: "・消した行の数を数えて表示する<br>・次に出てくるブロックを、画面のはしに表示する（画面を少し広くする）<br>・スコアの計算を変える（4行同時に消したら大ボーナス！）<br>・ブロックの色や形を、自分で考えたものに変える" },
+      { t: "en", list: [["Remove a row when it is completely filled.", "行が完全にうまったら、その行を消しなさい。"], ["The game is over when a new block cannot be placed.", "新しいブロックが置けなくなったらゲームオーバー。"], ["Press space to drop the block instantly.", "スペースを押すとブロックが一瞬で落ちる。"]] },
+      { t: "words", list: [["fall / drop", "落ちる／落とす", ""], ["fix / lock", "固定する", ""], ["clear a line", "ラインを消す", ""], ["field", "フィールド・盤面", ""], ["hard drop", "ハードドロップ", "一気に落とすこと"], ["next block", "次のブロック", ""]] },
+    ],
+  },
+  // ───────────────────────── G10
+  {
+    label: "G10",
+    dev: true,
+    title: "おまけ：クラスで整理しよう",
+    en: "Bonus: organizing code with classes",
+    goal: "クラスの考え方を知り、大きなプログラムを読む準備をする",
+    blocks: [
+      { t: "p", h: "プログラムが大きくなると、データと関数がたくさんになって、どれがどれの仲間かわかりにくくなります。そこで使うのが<b>クラス（class）</b>です。クラスは、<b>データと、それを使う関数をひとまとめにした「設計図」</b>です。" },
+      { t: "code", code: CLASS_DEMO, file: "block_class.py" },
+      { t: "table", head: ["辞書で書くと（G9）", "クラスで書くと"], rows: [['block["x"]', "block.x"], ["rotate(block[\"cells\"])", "block.rotate()"], ["new_block()", "Block(形, 色)"]] },
+      { t: "p", h: "・<code>class Block:</code> で設計図を作り、<code>Block(...)</code> で本物（<b>インスタンス</b>）を作ります。同じ設計図から、いくつでも作れます。<br>・<code>__init__</code> は、作った時に最初に1回だけ呼ばれる関数です。<br>・クラスの中の関数を<b>メソッド</b>と言います。最初の引数 <code>self</code> は「自分自身」という意味で、<code>self.x</code> は「自分の x」です。" },
+      { t: "h", h: "参考記事のテトリスを読んでみよう" },
+      { t: "p", h: "Tkinter で作るテトリスの記事では、プログラムを7つのクラスに分けています。このサイトのテトリスと比べると、こうなります。" },
+      { t: "table", head: ["記事のクラス", "役割", "このサイトでは"], rows: [["TetrisSquare", "1つのマス", "(x, y) のタプル"], ["TetrisBlock", "落ちてくるブロック", "辞書 block"], ["TetrisField", "盤面・ライン消去", "field と fix_block()"], ["TetrisCanvas", "画面にかく", "draw() と game 道具箱"], ["TetrisGame", "ゲーム全体の流れ", "update() と move()"], ["EventHandller", "キーやタイマー", "on_key() と game.speed()"], ["Application", "ウィンドウを作る", "game.screen()"]] },
+      { t: "say", h: "やっていることは、ほとんど同じなんだ。記事はウィンドウやタイマーも自分で作っているから長いけど、ここまで来たキミなら、どこで何をしているか読めるはず！" },
+      { t: "quiz", q: "クラスの中の関数で、self.x と書いた時の意味は？", c: ["クラスの外の変数 x", "そのインスタンス自身が持っている x", "x という名前の関数"], a: 1, why: "self は「自分自身」。self.x はそのインスタンスが持っている x です。" },
+      { t: "try", id: "G10-1", q: "Block クラスに、ブロックを動かすメソッド <b>move(dx, dy)</b> を足してください。self.x に dx、self.y に dy をたします。", en: "Add a method called move that changes the position of the block.", starter: CLASS_DEMO, file: "block_class.py", tests: [{ after: '_b = Block([(0, 0)], "red")\n_b.move(2, 3)\nassert _b.x == 6 and _b.y == 4, "move(2, 3) で x が 2、y が 3 ふえてほしいな"\n_b.move(-1, 0)\nassert _b.x == 5, "マイナスの数でも動けるかな？"' }], hints: ["class Block: の中に、ほかのメソッドと同じ字下げで def move(self, dx, dy): を書きます。", "中身は self.x += dx と self.y += dy"], answer: CLASS_DEMO.replace("    def positions(self):", "    def move(self, dx, dy):\n        self.x += dx\n        self.y += dy\n\n    def positions(self):") },
+      { t: "h", h: "ゲームを作ろう編 卒業！" },
+      { t: "p", h: "○×ゲーム、レーシング、テトリス。3つのゲームを自分の手で作りました。2次元リスト、ゲームループ、イベント、当たり判定、そしてクラス。どれも、プロのゲーム作りで毎日使われている考え方です。<a href='#play'>自由に書く</a>のページで、オリジナルのゲームを作ってみよう！" },
+      { t: "en", list: [["Define a class called Block.", "Block というクラスを定義しなさい。"], ["Create an instance of the class.", "そのクラスのインスタンスを作りなさい。"], ["Add a method to the class.", "クラスにメソッドを追加しなさい。"]] },
+      { t: "words", list: [["class", "クラス", "設計図"], ["instance / object", "インスタンス／オブジェクト", "設計図から作った本物"], ["method", "メソッド", "クラスの中の関数"], ["self", "自分自身", ""], ["attribute", "属性", "self.x のような、持っているデータ"]] },
     ],
   },
 ];
 
 // これから作るレッスン（ホームに「準備中」として表示）
-export const GAME_SOON = [
-  { label: "G7", title: "○×ゲームをタップで遊ぼう", en: "Tic-tac-toe on the game screen" },
-  { label: "G8", title: "テトリスの部品を作ろう", en: "Tetris parts: blocks and rotation" },
-  { label: "G9", title: "テトリスを完成させよう", en: "Finishing Tetris" },
-  { label: "G10", title: "おまけ：クラスで整理しよう", en: "Bonus: organizing code with classes" },
-];
+export const GAME_SOON = [];
 
 // 行数くらべ（G6 で表示）
 export const LINE_COMPARE = [
-  { name: "じゃんけん（卒業制作）", n: 18 },
+  { name: "じゃんけん（卒業制作）", n: 11 },
   { name: "○×ゲーム（G2）", n: 0, code: TTT },
   { name: "レーシング（G6）", n: 0, code: RACING },
-  { name: "テトリス（G9・予定）", n: 80 },
-  { name: "Tkinterで作るテトリス（参考記事）", n: 300, goal: true },
+  { name: "テトリス（G9）", n: 0, code: TETRIS },
+  { name: "参考記事のテトリス", n: 300, goal: true },
 ].map((r) => ({ ...r, n: r.code ? r.code.split("\n").filter((l) => l.trim() && !l.trim().startsWith("#")).length : r.n }));
