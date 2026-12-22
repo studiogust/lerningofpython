@@ -65,7 +65,7 @@ export function warmUp() {
 
 // code を実行。answers は input() に順番に渡す答え。
 // game: { onOut, onFrame, onError } を渡すと、ゲーム画面が始まった後のイベントを受け取れる
-export async function run(code, { answers = [], seed = 1, onOut = () => {}, check = false, game = null } = {}) {
+export async function run(code, { answers = [], seed = 1, onOut = () => {}, check = false, game = null, lang = "python" } = {}) {
   if (current) stop();
   gameL = null;
   if (!worker) spawn();
@@ -73,7 +73,7 @@ export async function run(code, { answers = [], seed = 1, onOut = () => {}, chec
   return new Promise((resolve) => {
     const id = nextId++;
     current = { id, onOut, resolve, game: game || { onOut() {}, onFrame() {}, onError() {} } };
-    worker.postMessage({ type: "run", id, code, answers, seed, check });
+    worker.postMessage({ type: "run", id, code, answers, seed, check, lang });
   });
 }
 

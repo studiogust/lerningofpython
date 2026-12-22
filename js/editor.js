@@ -11,7 +11,21 @@ const TOK = new RegExp(
   "g"
 );
 
-function highlight(code) {
+const PKW = "DECLARE|CONSTANT|INPUT|OUTPUT|IF|THEN|ELSE|ENDIF|CASE|OF|OTHERWISE|ENDCASE|FOR|TO|STEP|NEXT|REPEAT|UNTIL|WHILE|DO|ENDWHILE|PROCEDURE|ENDPROCEDURE|FUNCTION|ENDFUNCTION|RETURNS|RETURN|CALL|AND|OR|NOT|MOD|DIV|TRUE|FALSE|ARRAY|INTEGER|REAL|STRING|CHAR|BOOLEAN|OPENFILE|READFILE|WRITEFILE|CLOSEFILE|READ|WRITE|APPEND|BYREF|BYVAL";
+const PBI = "LENGTH|LCASE|UCASE|SUBSTRING|ROUND|RANDOM|INT|EOF|LEFT|RIGHT|MID";
+const PTOK = new RegExp(`(\\/\\/[^\\n]*)|("[^"\\n]*"?|'[^'\\n]*'?)|\\b(\\d+(?:\\.\\d+)?)\\b|\\b(${PKW})\\b|\\b(${PBI})\\b(?=\\s*\\()|(←|<-)`, "gi");
+
+function highlight(code, lang) {
+  if (lang === "pseudo") {
+    let out = "", last = 0;
+    code.replace(PTOK, (m, c, s, n, kw, bi, ar, i) => {
+      out += esc(code.slice(last, i));
+      out += `<span class="${c ? "c" : s ? "s" : n ? "n" : kw ? "kw" : bi ? "bi" : "ar"}">${esc(m)}</span>`;
+      last = i + m.length;
+      return m;
+    });
+    return out + esc(code.slice(last)) + "\n ";
+  }
   let out = "";
   let last = 0;
   code.replace(TOK, (m, c, s, n, kw, bi, i) => {
@@ -31,7 +45,8 @@ export function stopActive(msg) {
   if (active) active.end(msg);
 }
 
-export function createEditor(host, { code = "", file = "main.py", onChange, extraButtons = "" } = {}) {
+export function createEditor(host, { code = "", file, onChange, extraButtons = "", lang = "python" } = {}) {
+  file = file || (lang === "pseudo" ? "pseudocode.txt" : "main.py");
   const original = code;
   host.innerHTML = `
   <div class="ed">
@@ -46,8 +61,9 @@ export function createEditor(host, { code = "", file = "main.py", onChange, extr
       <pre class="ln" aria-hidden="true"></pre>
       <div class="ed-area"><pre class="hl" aria-hidden="true"></pre><textarea spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Pythonのコード"></textarea></div>
     </div></div>
-    <div class="keybar" aria-label="記号の入力">${['(', ')', '"', ':', '=', '+', '[', ']', '{', '}', '_', '#', ',', '*'].map((k) => `<button type="button" data-k="${esc(k)}">${esc(k)}</button>`).join("")}<button type="button" data-k="    " title="スペース4つ">⇥</button></div>
+    <div class="keybar" aria-label="記号の入力">${(lang === "pseudo" ? ["←", "<>", '"', ":", "(", ")", "[", "]", ",", "=", "<", ">", "+", "*"] : ['(', ')', '"', ':', '=', '+', '[', ']', '{', '}', '_', '#', ',', '*']).map((k) => `<button type="button" data-k="${esc(k)}">${esc(k)}</button>`).join("")}<button type="button" data-k="    " title="スペース4つ">⇥</button></div>
     <div class="zk" hidden></div>
+    <div class="cw" hidden></div>
     <div class="gm" hidden>
       <canvas class="gm-cv" aria-label="ゲーム画面"></canvas>
       <div class="gm-text" aria-live="polite"></div>
@@ -66,22 +82,23 @@ export function createEditor(host, { code = "", file = "main.py", onChange, extr
   const ta = $("textarea"), hl = $(".hl"), ln = $(".ln");
   const runBtn = $(".run"), stopBtn = $(".stop"), resetBtn = $(".reset");
   const lc = $(".lc"), gm = $(".gm"), cv = $(".gm-cv"), gmText = $(".gm-text");
+  const cw = $(".cw");
   const zk = $(".zk"), con = $(".con"), out = $(".con-out"), errBox = $(".err"), conState = $(".con-state");
   ta.value = code;
   let badLine = null;
 
   function paint() {
     const v = ta.value;
-    hl.innerHTML = highlight(v);
+    hl.innerHTML = highlight(v, lang);
     const n = v.split("\n").length;
     let h = "";
     for (let i = 1; i <= n; i++) h += `<span${i === badLine ? ' class="bad"' : ""}>${i}</span>`;
     ln.innerHTML = h;
-    lc.textContent = v.split("\n").filter((l) => l.trim() && !l.trim().startsWith("#")).length;
+    lc.textContent = v.split("\n").filter((l) => l.trim() && !l.trim().startsWith(lang === "pseudo" ? "//" : "#")).length;
   }
   let zkTimer = 0;
   function checkZk() {
-    const f = findZenkaku(ta.value);
+    const f = findZenkaku(ta.value, lang);
     if (!f.length) { zk.hidden = true; return; }
     const first = f[0];
     zk.hidden = false;
@@ -126,7 +143,7 @@ export function createEditor(host, { code = "", file = "main.py", onChange, extr
     } else if (e.key === "Enter" && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
       e.preventDefault();
       let ind = before.match(/^ */)[0];
-      if (/:\s*(#.*)?$/.test(before)) ind += "    ";
+      if (lang === "pseudo" ? /^\s*(IF|ELSE|THEN|FOR|WHILE|REPEAT|CASE|PROCEDURE|FUNCTION|OTHERWISE)\b/i.test(before) && !/\b(ENDIF|NEXT|ENDWHILE|ENDCASE|ENDPROCEDURE|ENDFUNCTION)\b/i.test(before) : /:\s*(#.*)?$/.test(before)) ind += "    ";
       insert("\n" + ind);
     } else if (e.key === "Backspace" && s === ta.selectionEnd && /^ +$/.test(before) && before.length % 4 === 0) {
       e.preventDefault();
@@ -172,18 +189,24 @@ export function createEditor(host, { code = "", file = "main.py", onChange, extr
     } else out.appendChild(document.createTextNode(text));
     out.scrollTop = out.scrollHeight;
   }
+  function showWarns(w) {
+    if (!w || !w.length) { cw.hidden = true; return; }
+    cw.hidden = false;
+    cw.innerHTML = `<b>Cambridge式メモ</b>（動きはしますが、試験ではこう書こう）` + w.slice(0, 4).map(([n, m]) => `<div>${n}行目：${esc(m)}</div>`).join("") + (w.length > 4 ? `<div>ほかに${w.length - 4}か所</div>` : "");
+  }
   function showError(err) {
     const ex = explain(err, ta.value);
     badLine = ex.line || null;
     paint();
     errBox.hidden = false;
-    errBox.innerHTML = `<b>⚠ ${ex.line ? `${ex.line}行目：` : ""}${esc(ex.title)}</b><p>${ex.body}</p><details><summary>英語のエラーメッセージ（原文）</summary><pre>${esc(err.text || err.type + ": " + err.msg)}</pre></details>`;
+    errBox.innerHTML = `<b>⚠ ${ex.line ? `${ex.line}行目：` : ""}${esc(ex.title)}</b><p>${ex.body}</p>${err.type === "PseudoError" ? "" : `<details><summary>英語のエラーメッセージ（原文）</summary><pre>${esc(err.text || err.type + ": " + err.msg)}</pre></details>`}`;
   }
 
   async function exec(sess) {
     let received = 0;
     conState.textContent = "実行中…";
     const res = await py.run(sess.code, {
+      lang,
       answers: sess.answers,
       seed: sess.seed,
       game: {
@@ -208,6 +231,7 @@ export function createEditor(host, { code = "", file = "main.py", onChange, extr
       },
     });
     if (session !== sess) return;
+    showWarns(res.warns);
     if (res.status === "need") {
       conState.textContent = "入力を待っています";
       askInput(sess);
@@ -376,6 +400,7 @@ export function createEditor(host, { code = "", file = "main.py", onChange, extr
     badLine = null;
     paint();
     errBox.hidden = true;
+    cw.hidden = true;
     con.hidden = false;
     out.textContent = "";
     gm.hidden = true;

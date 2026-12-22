@@ -109,6 +109,13 @@ function syntaxDetail(msg, src) {
 export function explain(err, src = "") {
   const t = err.type;
   const msg = err.msg || "";
+  if (t === "PseudoError") return { title: "疑似コードの書き方のまちがい", body: esc(msg), line: err.lineno };
+  // 疑似コードの道具が出した日本語のメッセージは、そのまま見せる
+  if (/[ぁ-んァ-ヶ一-龠]/.test(msg) && !(t === "RuntimeError" && /input\(\)/.test(msg))) {
+    const k = ERROR_DICT.find((d) => d.type === t);
+    const ttl = { IndexError: "配列の番号が範囲の外", ValueError: "入力された値が使えない", FileNotFoundError: "ファイルがない", EOFError: "ファイルの最後まで読んだ" }[t] || (k ? k.title : "エラーが起きました");
+    return { title: ttl, body: esc(msg), line: err.lineno };
+  }
   let title = "エラーが起きました";
   let body = "";
   const known = ERROR_DICT.find((d) => d.type === t);
@@ -168,7 +175,7 @@ export function explain(err, src = "") {
 }
 
 // コードの部分（" " の中や # のあと以外）に全角文字がないか調べる
-export function findZenkaku(code) {
+export function findZenkaku(code, lang = "python") {
   const found = [];
   code.split("\n").forEach((line, i) => {
     let q = null;
@@ -180,7 +187,7 @@ export function findZenkaku(code) {
         continue;
       }
       if (c === '"' || c === "'") { q = c; continue; }
-      if (c === "#") break;
+      if (lang === "pseudo" ? line.startsWith("//", j) : c === "#") break;
       const cp = c.codePointAt(0);
       if (cp === 0x3000 || (cp >= 0xff01 && cp <= 0xff5e) || "“”‘’「」、。・ー".includes(c)) {
         found.push({ line: i + 1, ch: c === "\u3000" ? "全角スペース" : c });

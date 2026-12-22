@@ -1,5 +1,6 @@
 // カリキュラム（レッスンの中身）
 import { GAME_LESSONS, RACING, TETRIS, TTT_TAP } from "./games.js";
+import { IGCSE_LESSONS } from "./igcse.js";
 
 // ブロックの種類:
 //  p=文章  h=小見出し  fig=図解  code=動かせる例  say=ニョロのひとこと  point=大事なポイント
@@ -12,6 +13,7 @@ export const PARTS = [
   { name: "くり返し", lessons: [8, 9] },
   { name: "道具をふやす", lessons: [10, 11] },
   { name: "ゲームを作る", lessons: [12, 13] },
+  { name: "IGCSE授業サポート編", lessons: [24, 25, 26, 27, 28], igc: true },
   { name: "ゲームを作ろう編", lessons: [14, 15, 16, 17, 18, 19, 20, 21, 22, 23], dev: true },
 ];
 
@@ -372,6 +374,7 @@ export const LESSONS = [
 ];
 
 LESSONS.push(...GAME_LESSONS);
+LESSONS.push(...IGCSE_LESSONS);
 
 // 自由に書くページのお手本
 export const TEMPLATES = [

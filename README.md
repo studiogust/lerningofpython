@@ -30,7 +30,10 @@
 | `index.html` | 入口のページ |
 | `css/style.css` | デザイン |
 | `js/lessons.js` | **レッスンの文章・例題・クイズ・練習問題（内容を直したい時はここ）** |
-| `js/games.js` | ゲームを作ろう編（G1〜G6）のレッスン |
+| `js/games.js` | ゲームを作ろう編（G1〜G10）のレッスン |
+| `js/igcse.js` | IGCSE授業サポート編（I1〜I5）のレッスンと、疑似コードのお手本 |
+| `js/pseudo-py.js` | 疑似コードを動かす変換プログラム（自動生成。元は `tools/pseudo.py`） |
+| `tools/` | 疑似コード変換の元ファイル。編集したら `python3 tools/build_pseudo.py` を実行 |
 | `js/figs.js` | 図解（SVG） |
 | `js/app.js` | ページの切りかえ、答え合わせ、進み具合の保存 |
 | `js/editor.js` | コードを書く場所と実行結果の表示 |

@@ -286,3 +286,16 @@ pre.sample { font-family: var(--mono); background: var(--codebg); color: var(--c
 .gm-again.big { background: #ffd43b; color: #1b2440; font-size: 18px; padding: 10px 26px; min-height: 52px; box-shadow: 0 4px 0 #c9a200; animation: pop .4s ease-out; }
 .try.case { border-color: var(--coral); }
 .try.case .try-head { background: var(--coral); }
+.hl .ar { color: #ffd43b; font-weight: 700; }
+.cw { background: #fff1c2; color: #4a3b00; padding: 8px 14px; font-size: 14px; }
+.cw b { display: block; }
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 14px 0 20px; }
+.pair > div > .plabel { font-weight: 800; font-size: 14px; margin-bottom: -8px; display: flex; gap: 6px; align-items: center; }
+.pair > div > .plabel span { background: var(--band); color: #fff; border-radius: 999px; padding: 0 10px; }
+.pair > div:last-child > .plabel span { background: var(--coral); }
+@media (max-width: 760px) { .pair { grid-template-columns: minmax(0, 1fr); } }
+.lhead.igc { background: #7a2e3b; }
+.ptable td:first-child { white-space: normal; }
+.langsw { display: inline-flex; border: 2px solid var(--line); border-radius: 999px; overflow: hidden; margin: 14px 0 0; }
+.langsw button { border: 0; background: var(--card); color: var(--ink); padding: 8px 16px; font-weight: 800; min-height: 44px; }
+.langsw button.on { background: var(--band); color: #fff; }

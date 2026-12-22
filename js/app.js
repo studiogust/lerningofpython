@@ -1,5 +1,6 @@
 // サイト全体の組み立て（ページの切りかえ・進み具合の保存など）
 import { LESSONS, PARTS, TEMPLATES } from "./lessons.js";
+import { PS_TEMPLATES } from "./igcse.js";
 import { FIGS, mascot, mascotDev } from "./figs.js";
 import { GAME_SOON, LINE_COMPARE } from "./games.js";
 import { ERROR_DICT, explain } from "./errors.js";
@@ -37,6 +38,7 @@ function block(b, li, bi) {
     case "say": return dev ? `<div class="say dev">${mascotDev(56)}<div>${b.h}</div></div>` : `<div class="say">${mascot(56)}<div>${b.h}</div></div>`;
     case "point": return `<div class="point"><div>${b.h}</div></div>`;
     case "code": return `${b.note ? `<p class="note">${b.note}</p>` : ""}<div data-ed="${li}-${bi}"></div>`;
+    case "pair": return `${b.note ? `<p class="note">${b.note}</p>` : ""}<div class="pair"><div><div class="plabel"><span>疑似コード</span>Cambridge式</div><div data-ps="${li}-${bi}"></div></div><div><div class="plabel"><span>Python</span>同じ動き</div><div data-py="${li}-${bi}"></div></div></div>`;
     case "table":
       return `<div class="tbl"><table><thead><tr>${b.head.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${b.rows.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
     case "quiz": {
@@ -70,11 +72,11 @@ function block(b, li, bi) {
 function norm(s) {
   return s.replace(/\r/g, "").replace(/[ \t]+$/gm, "").replace(/\s+$/, "");
 }
-function runWithTimeout(code, answers, ms = 8000) {
+function runWithTimeout(code, answers, ms = 8000, lang = "python") {
   return new Promise((resolve) => {
     let outText = "";
     const timer = setTimeout(() => { py.stop(); resolve({ status: "timeout", out: outText }); }, ms);
-    py.run(code, { answers, seed: 4242, check: true, onOut: (t) => { outText += t; } }).then((r) => {
+    py.run(code, { answers, seed: 4242, check: true, lang, onOut: (t) => { outText += t; } }).then((r) => {
       clearTimeout(timer);
       resolve({ ...r, out: outText });
     });
@@ -82,7 +84,7 @@ function runWithTimeout(code, answers, ms = 8000) {
 }
 async function checkTry(b, code) {
   for (const t of b.tests) {
-    const r = await runWithTimeout(t.after ? code + "\n\n# ---- 答え合わせ用 ----\n" + t.after + "\n" : code, t.in || []);
+    const r = await runWithTimeout(t.after ? code + "\n\n# ---- 答え合わせ用 ----\n" + t.after + "\n" : code, t.in || [], 8000, b.lang || "python");
     const when = t.in && t.in.length ? `「${t.in.join("」「")}」と入力した時、` : "";
     if (r.status === "timeout") return { ok: false, msg: `${when}プログラムが終わりませんでした。終わらないループになっていないかな？` };
     if (r.status === "stopped") return { ok: false, msg: "チェックが止まりました。もう一度押してみてね。" };
@@ -124,7 +126,7 @@ async function checkTry(b, code) {
 const PRAISE = ["正解！ すごい！", "やったね、正解！", "かんぺき！", "正解！ その調子！", "ナイス！ 正解！"];
 
 function hydrateTry(sec, b, li) {
-  const ed = createEditor(sec.querySelector(".try-ed"), { code: b.starter, file: b.file || `練習${b.id}.py` });
+  const ed = createEditor(sec.querySelector(".try-ed"), { code: b.starter, file: b.file || (b.lang === "pseudo" ? `練習${b.id}.txt` : `練習${b.id}.py`), lang: b.lang || "python" });
   const res = sec.querySelector(".try-res");
   let hintN = 0;
   sec.querySelector('[data-act="check"]').onclick = async (e) => {
@@ -175,7 +177,7 @@ function hydrateQuiz(el, b) {
 function pageHome() {
   const doneN = LESSONS.filter((_, i) => prog.done[i]).length;
   const nextL = LESSONS.findIndex((_, i) => !prog.done[i]);
-  const contLabel = (i) => (LESSONS[i].dev ? LESSONS[i].label : `レッスン${i}`);
+  const contLabel = (i) => (LESSONS[i].label ? LESSONS[i].label : `レッスン${i}`);
   const cont = nextL === -1 ? 0 : nextL;
   app.innerHTML = `
   <section class="hero"><div class="hero-in">
@@ -202,9 +204,10 @@ print(f"やあ、{name}さん！")</pre>
     </div>
     <div class="prog"><span>クリアしたレッスン ${doneN} / ${LESSONS.length}</span><div class="bar"><i style="width:${(doneN / LESSONS.length) * 100}%"></i></div></div>
     ${PARTS.map((p, pi) => `
-      <div class="part"><h2>${esc(p.name)}</h2><span>${p.dev ? "上級編" : `パート${pi + 1}`}</span></div>
+      <div class="part"><h2>${esc(p.name)}</h2><span>${p.dev ? "上級編" : p.igc ? "授業サポート" : `パート${pi + 1}`}</span></div>
+      ${p.igc ? `<div class="dev-banner" style="background:#7a2e3b">${mascot(84)}<div><b>Cambridge IGCSE Computer Science の授業に合わせた編</b><p>英語の疑似コード（pseudocode）を日本語で読みとき、Python と並べて動かします。疑似コードもそのまま実行できます。</p></div></div>` : ""}
       ${p.dev ? `<div class="dev-banner">${mascotDev(84)}<div><b>卒業したら、本物のゲーム作りへ</b><p>ニョロが開発者モードに進化！ ○×ゲーム、3レーン・レーシング、そしてテトリスを、インストールなしでブラウザの中で作ります。</p></div></div>` : ""}
-      <div class="cards"${p.dev ? ' style="margin-top:14px"' : ""}>${p.lessons.map((i) => `
+      <div class="cards"${p.dev || p.igc ? ' style="margin-top:14px"' : ""}>${p.lessons.map((i) => `
         <a class="card${prog.done[i] ? " done" : ""}" href="#lesson-${i}">
           <span class="no">${prog.done[i] ? "✓" : lab(i)}</span>
           <b>${esc(LESSONS[i].title)}</b>
@@ -225,8 +228,8 @@ function pageLesson(li) {
   const L = LESSONS[li];
   if (!L) return pageHome();
   app.innerHTML = `
-  <section class="lhead${L.dev ? " dev" : ""}"><div class="lhead-in">
-    <span class="num">${L.dev ? `ゲームを作ろう編 ${L.label}` : `レッスン ${li} / 13`}</span>
+  <section class="lhead${L.dev ? " dev" : ""}${L.igc ? " igc" : ""}"><div class="lhead-in">
+    <span class="num">${L.dev ? `ゲームを作ろう編 ${L.label}` : L.igc ? `IGCSE授業サポート編 ${L.label}` : `レッスン ${li} / 13`}</span>
     <h1>${esc(L.title)}</h1>
     <div class="en">${esc(L.en)}</div>
     <div class="goal"><b>今日のゴール：</b>${esc(L.goal)}</div>
@@ -243,7 +246,11 @@ function pageLesson(li) {
     </nav>
   </article>`;
   L.blocks.forEach((b, bi) => {
-    if (b.t === "code") createEditor(app.querySelector(`[data-ed="${li}-${bi}"]`), { code: b.code, file: b.file || "main.py" });
+    if (b.t === "code") createEditor(app.querySelector(`[data-ed="${li}-${bi}"]`), { code: b.code, file: b.file, lang: b.lang || "python" });
+    if (b.t === "pair") {
+      createEditor(app.querySelector(`[data-ps="${li}-${bi}"]`), { code: b.ps, lang: "pseudo" });
+      createEditor(app.querySelector(`[data-py="${li}-${bi}"]`), { code: b.py });
+    }
     if (b.t === "quiz") hydrateQuiz(app.querySelector(`[data-quiz="${li}-${bi}"]`), b);
     if (b.t === "try") hydrateTry(app.querySelector(`[data-try="${li}-${bi}"]`), b, li);
   });
@@ -252,28 +259,34 @@ function pageLesson(li) {
     save();
     const c = app.querySelector(".clear");
     c.classList.add("done");
-    c.querySelector("p").textContent = li === 13 ? "卒業おめでとう！ もっと作りたくなったら、ゲームを作ろう編へ！" : li < LESSONS.length - 1 ? "クリアおめでとう！ 次のレッスンへ進もう。" : "ゲームを作ろう編もクリア！ 本当におつかれさま！";
+    c.querySelector("p").textContent = li === 13 ? "卒業おめでとう！ 次は IGCSE授業サポート編 か ゲームを作ろう編 へ！" : L.label === "G10" ? "ゲームを作ろう編もクリア！ 本当におつかれさま！" : L.label === "I5" ? "IGCSE授業サポート編 クリア！ 授業でも使ってみよう。" : "クリアおめでとう！ 次のレッスンへ進もう。";
     c.querySelector("button").textContent = "✓ クリア済み";
   };
 }
 
 // ── ページ：自由に書く ──
 function pagePlay() {
+  const lang = prog.playLang === "pseudo" ? "pseudo" : "python";
+  const tpls = lang === "pseudo" ? PS_TEMPLATES : TEMPLATES;
   app.innerHTML = `
   <section class="page-h"><div><h1>自由に書く</h1><p>好きなプログラムを書いて、ためしてみよう。書いたコードはこのブラウザに自動で保存されます。</p></div></section>
   <div class="wrap">
+    <div class="langsw" role="group" aria-label="言語"><button type="button" data-l="python" class="${lang === "python" ? "on" : ""}">Python</button><button type="button" data-l="pseudo" class="${lang === "pseudo" ? "on" : ""}">疑似コード（Cambridge式）</button></div>
     <p style="margin-bottom:0"><b>お手本を読みこむ：</b></p>
-    <div class="tpl">${TEMPLATES.map((t, i) => `<button class="btn" type="button" data-t="${i}">${esc(t.name)}</button>`).join("")}</div>
+    <div class="tpl">${tpls.map((t, i) => `<button class="btn" type="button" data-t="${i}">${esc(t.name)}</button>`).join("")}</div>
     <div id="playEd"></div>
-    <div class="say">${mascot(56)}<div>お手本を読みこむと、今書いているコードは消えるので注意してね。Ctrl + Enter でも実行できるよ。</div></div>
+    <div class="say">${mascot(56)}<div>お手本を読みこむと、今書いているコードは消えるので注意してね。Ctrl + Enter でも実行できるよ。${lang === "pseudo" ? "疑似コードの宿題を、出す前にここで動かして確かめるのもおすすめ！" : ""}</div></div>
   </div>`;
-  const start = prog.play || 'print("ここに自由に書いてね")\n';
+  const key = lang === "pseudo" ? "playPs" : "play";
+  const start = prog[key] || (lang === "pseudo" ? 'OUTPUT "ここに自由に書いてね"\n' : 'print("ここに自由に書いてね")\n');
   let t = 0;
   const ed = createEditor(app.querySelector("#playEd"), {
     code: start,
-    onChange: (v) => { clearTimeout(t); t = setTimeout(() => { prog.play = v; save(); }, 400); },
+    lang,
+    onChange: (v) => { clearTimeout(t); t = setTimeout(() => { prog[key] = v; save(); }, 400); },
   });
-  app.querySelectorAll("[data-t]").forEach((b) => (b.onclick = () => ed.setCode(TEMPLATES[+b.dataset.t].code)));
+  app.querySelectorAll("[data-t]").forEach((b) => (b.onclick = () => ed.setCode(tpls[+b.dataset.t].code)));
+  app.querySelectorAll("[data-l]").forEach((b) => (b.onclick = () => { prog.playLang = b.dataset.l; save(); pagePlay(); }));
 }
 
 // ── ページ：エラー辞典 ──

@@ -1,5 +1,6 @@
 // Python を動かす係（Web Worker の中で動くので、画面が固まらない）
 import { loadPyodide } from "../pyodide/pyodide.mjs";
+import { PSEUDO_PY } from "./pseudo-py.js";
 
 const RUNNER = `
 import sys, builtins, traceback, random, linecache, json, ast
@@ -120,6 +121,8 @@ def _input(prompt=""):
     raise _NeedInput()
 
 def _fmt(e, src):
+    if _state.get("lang") == "pseudo":
+        return _fmt_pseudo(e, src)
     te = traceback.TracebackException.from_exception(e)
     te.stack = traceback.StackSummary.from_list([f for f in te.stack if f.filename == "main.py"])
     lineno = None
@@ -133,13 +136,42 @@ def _fmt(e, src):
     return {"type": type(e).__name__, "msg": msg, "lineno": lineno,
             "text": "".join(te.format()).rstrip()}
 
-def _run(src, answers_json, seed, check=False):
-    _state.update(answers=json.loads(answers_json), pos=0, need=False, prompt="", g=None, ingame=False)
+def _fmt_pseudo(e, src):
+    # Python の行番号を、疑似コードの行番号に戻す
+    lmap = _state.get("lmap") or {}
+    ln = None
+    if isinstance(e, SyntaxError):
+        ln = lmap.get(e.lineno)
+    else:
+        tb = e.__traceback__
+        while tb is not None:
+            if tb.tb_frame.f_code.co_filename == "main.py":
+                ln = lmap.get(tb.tb_lineno, ln)
+            tb = tb.tb_next
+    msg = str(e) if not isinstance(e, SyntaxError) else e.msg
+    for low, orig in _pseudo_spell.items():
+        msg = msg.replace("'" + low + "'", "'" + orig + "'")
+    lines = _state.get("psrc", "").split("\\n")
+    where = f"{ln}行目: {lines[ln - 1].strip()}\\n" if ln and ln <= len(lines) else ""
+    return {"type": type(e).__name__, "msg": msg, "lineno": ln, "text": where + type(e).__name__ + ": " + msg}
+
+_pseudo_spell = SPELL
+
+def _run(src, answers_json, seed, check=False, lang="python"):
+    _state.update(answers=json.loads(answers_json), pos=0, need=False, prompt="", g=None, ingame=False, lang=lang, warns=[])
     _gs.update(cols=0, rows=0, text="", fps=10, dirty=False, active=False, over=False)
     _gs["cells"].clear()
     random.seed(seed)
     linecache.cache["main.py"] = (len(src), None, [l + "\\n" for l in src.split("\\n")], "main.py")
     g = {"__name__": "__main__", "__builtins__": builtins}
+    if lang == "pseudo":
+        try:
+            pysrc, lmap, warns = translate(src)
+        except PseudoError as e:
+            return json.dumps({"status": "error", "error": {"type": "PseudoError", "msg": e.msg, "lineno": e.line, "text": f"{e.line}行目: {e.msg}"}, "warns": []})
+        _state.update(lmap=lmap, psrc=src, warns=warns)
+        g.update(pseudo_env())
+        src = pysrc
     old_input = builtins.input
     builtins.input = _input
     err = None
@@ -162,21 +194,21 @@ def _run(src, answers_json, seed, check=False):
         except Exception:
             pass
     if _state["need"]:
-        return json.dumps({"status": "need", "prompt": _state["prompt"]})
+        return json.dumps({"status": "need", "prompt": _state["prompt"], "warns": _state["warns"]})
     if err:
-        return json.dumps({"status": "error", "error": err})
+        return json.dumps({"status": "error", "error": err, "warns": _state["warns"]})
     if _gs["active"] and not check:
         _state["g"] = g
         _state["src"] = src
         has = [n for n in ("update", "on_key", "on_click") if callable(g.get(n))]
         return json.dumps({"status": "game", "frame": _frame(), "fps": _gs["fps"], "has": has})
-    return json.dumps({"status": "ok"})
+    return json.dumps({"status": "ok", "warns": _state["warns"]})
 
 def _call(name, args_json):
     # ゲーム中に update() / on_key() / on_click() を呼ぶ
     g = _state["g"]
     if g is None or _gs["over"] or not callable(g.get(name)):
-        return json.dumps({"status": "ok"})
+        return json.dumps({"status": "ok", "warns": _state["warns"]})
     old_input = builtins.input
     builtins.input = _input
     _state["ingame"] = True
@@ -230,6 +262,7 @@ const ready = (async () => {
   py = await loadPyodide(opts);
   py.setStdout({ write: writer });
   py.setStderr({ write: writer });
+  py.runPython(PSEUDO_PY);
   py.runPython(RUNNER);
   runFn = py.globals.get("_run");
   callFn = py.globals.get("_call");
@@ -279,12 +312,12 @@ self.onmessage = async (e) => {
     return;
   }
   halt();
-  const { id, code, answers, seed, check } = m;
+  const { id, code, answers, seed, check, lang } = m;
   buf = "";
   last = Date.now();
   let res;
   try {
-    res = JSON.parse(runFn(code, JSON.stringify(answers || []), seed | 0, !!check));
+    res = JSON.parse(runFn(code, JSON.stringify(answers || []), seed | 0, !!check, lang || "python"));
   } catch (err) {
     res = { status: "error", error: { type: "InternalError", msg: String(err), lineno: null, text: String(err) } };
   }
