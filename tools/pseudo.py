@@ -72,6 +72,9 @@ def _num(s):
         return None
 
 
+_re_plain_num = re.compile(r"^-?(0|[1-9][0-9]*)(\.[0-9]+)?$")
+
+
 def _INPUT(prompt, typ):
     s = input(prompt)
     if typ == "INTEGER":
@@ -88,8 +91,11 @@ def _INPUT(prompt, typ):
         return s.strip().upper() == "TRUE"
     if typ in ("STRING", "CHAR"):
         return s
-    n = _num(s)  # DECLARE していない変数：数に見えれば数にする
-    return s if n is None else n
+    # DECLARE していない変数：「12」「-3」「4.5」のような、ふつうの数の形の時だけ数にする
+    # （「+441234567890」や「007」は電話番号やコードかもしれないので、文字のまま）
+    if _re_plain_num.match(s.strip()):
+        return _num(s)
+    return s
 
 
 def _range(a, b, step=1):
@@ -276,6 +282,7 @@ class Tok:
 
 
 SPELL = {}
+WARN = []
 
 
 def ident(name):
@@ -360,6 +367,7 @@ def expr(toks, line, what="式"):
                 if nxt is not None and nxt.kind == "op" and nxt.text == "(" and not operand_before:
                     out.append("_" + u)
                 else:
+                    WARN.append((line, f"シラバスでは {u} は関数の形で、{u}(A, B) と書きます（例：{u}(10, 3)）"))
                     out.append(" % " if u == "MOD" else " // ")
             elif u in FUNCS:
                 out.append("_" + u)
@@ -373,6 +381,8 @@ def expr(toks, line, what="式"):
                 raise PseudoError("式の中に ← があります。← は「変数 ← 値」の形で、行のはじめの変数に入れる時だけ使います", line)
             if x == ":":
                 raise PseudoError("式の中に : があります。: は DECLARE や CASE で使う記号です", line)
+            if x == "&":
+                WARN.append((line, "シラバスには文字をつなぐ記号 & はありません。OUTPUT でカンマで区切って並べよう"))
             out.append({"=": " == ", "==": " == ", "<>": " != ", "!=": " != ", "^": " ** ", "&": " + "}.get(x, x))
         prev = t
     s = "".join(out)
@@ -439,7 +449,8 @@ def _peek_next(lines, n):
 
 def translate(src):
     SPELL.clear()
-    warns = []
+    WARN.clear()
+    warns = WARN
     lines = logical_lines(src)
     py = []        # (depth, code, srcline)
     stack = []     # dict(kind, line, depth, ...)
@@ -587,6 +598,8 @@ def translate(src):
             i = find_top(toks, lambda t: t.kind == "id" and t.up == "FOR")
             if i < 0 or i + 1 >= len(toks) or toks[i + 1].up not in ("READ", "WRITE", "APPEND"):
                 raise PseudoError('OPENFILE は「OPENFILE "data.txt" FOR READ」（または FOR WRITE）の形で書きます', n)
+            if toks[i + 1].up == "APPEND":
+                warns.append((n, "シラバスのファイルのモードは READ と WRITE だけです（APPEND は試験では使わない）"))
             emit(d, f"_OPENFILE({fname(toks[1:i], n)}, {toks[i + 1].up!r})", n)
         elif u == "READFILE":
             parts = split_top(toks[1:], ",")
@@ -657,7 +670,6 @@ def translate(src):
         u = t0.up if t0.kind == "id" else ""
         # END IF などのスペース入りを受け付ける
         if u == "END" and len(toks) > 1 and toks[1].kind == "id":
-            warns.append((n, f"Cambridge 式では END {toks[1].text.upper()} ではなく END{toks[1].text.upper()}（スペースなし）と書きます"))
             u = "END" + toks[1].up
             toks = [Tok("id", u)] + toks[2:]
         if u == "ELSE" and len(toks) > 1 and toks[1].kind == "id" and toks[1].up == "IF":
