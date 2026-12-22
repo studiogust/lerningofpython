@@ -199,6 +199,16 @@ pre.sample { font-family: var(--mono); background: var(--codebg); color: var(--c
 .clear p { margin: 0 0 10px; }
 .clear .btn.main { font-size: 18px; padding: 10px 26px; }
 .clear.done .btn.main { background: var(--band); }
+.fb { margin: 14px 0 0; padding: 18px 20px; background: var(--card); border-radius: 18px; text-align: center; }
+.fb-q { margin: 0 0 10px; font-weight: 800; }
+.fb-scale { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; }
+.fb-scale button { width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--band); background: transparent; color: inherit; font: inherit; font-weight: 800; font-size: 17px; cursor: pointer; }
+.fb-scale button.on { background: var(--band); color: #fff; }
+.fb-ends { display: flex; justify-content: space-between; max-width: 270px; margin: 4px auto 0; font-size: 13px; opacity: .75; }
+.fb-note { display: block; margin: 14px auto 4px; max-width: 520px; text-align: left; font-size: 14px; }
+.fb-note textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; padding: 8px 10px; border-radius: 10px; border: 1px solid light-dark(#c8d2e4, #33415e); background: light-dark(#fff, #0e1729); color: inherit; font: inherit; font-size: 16px; resize: vertical; }
+.fb-warn { margin: 0 auto 10px; max-width: 520px; text-align: left; font-size: 12px; opacity: .7; }
+.fb-msg { display: block; margin-top: 8px; min-height: 1.4em; font-size: 14px; }
 
 /* ── エディタ ── */
 .ed { margin: 14px 0 20px; border-radius: 14px; overflow: hidden; background: var(--codebg); color: var(--codeink); box-shadow: 0 6px 0 light-dark(#d6deec, #0a1020); }

@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>感想の集計（管理用）</title>
+<style>
+  :root { color-scheme: light dark; --band: #2557a7; }
+  body { margin: 0; font-family: system-ui, sans-serif; background: light-dark(#f5f7fb, #0e1526); color: light-dark(#1b2440, #e8ecf6); }
+  main { max-width: 860px; margin: 0 auto; padding: 20px 16px 60px; }
+  h1 { font-size: 22px; }
+  form { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+  input { flex: 1; min-width: 180px; padding: 10px; font-size: 16px; border-radius: 10px; border: 1px solid #8ea3c8; }
+  button { padding: 10px 18px; font-size: 16px; border: 0; border-radius: 10px; background: var(--band); color: #fff; font-weight: 700; }
+  .card { background: light-dark(#fff, #16203a); border-radius: 14px; padding: 14px 16px; margin: 10px 0; }
+  .card h2 { font-size: 16px; margin: 0 0 6px; }
+  .meta { font-size: 14px; opacity: .8; }
+  .bar { display: flex; gap: 4px; align-items: flex-end; height: 40px; margin: 8px 0; }
+  .bar div { flex: 1; background: var(--band); border-radius: 4px 4px 0 0; min-height: 2px; position: relative; }
+  .bar span { position: absolute; bottom: -18px; left: 0; right: 0; text-align: center; font-size: 11px; }
+  .notes { margin: 22px 0 0; padding: 0; list-style: none; font-size: 14px; }
+  .notes li { border-top: 1px solid light-dark(#e2e8f2, #2a3654); padding: 6px 0; }
+  .notes small { opacity: .65; }
+  #msg { min-height: 1.4em; }
+</style>
+</head>
+<body>
+<main>
+  <h1>レッスンの感想（管理用）</h1>
+  <form id="f"><input id="key" type="password" autocomplete="current-password" placeholder="管理用の合言葉（ADMIN_KEY）"><button>見る</button></form>
+  <p id="msg"></p>
+  <div id="out"></div>
+</main>
+<script type="module">
+  import { LESSONS } from "./js/lessons.js";
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const keyOf = (L, i) => L.label || "L" + i;
+  const order = LESSONS.map((L, i) => ({ key: keyOf(L, i), name: (L.label ? L.label : "レッスン" + i) + "　" + L.title }));
+  const msg = document.getElementById("msg"), out = document.getElementById("out"), keyIn = document.getElementById("key");
+  try { keyIn.value = sessionStorage.getItem("fbkey") || ""; } catch {}
+  async function load() {
+    msg.textContent = "読みこみ中…";
+    const r = await fetch("/api/feedback/summary", { headers: { "x-admin-key": keyIn.value } });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) { msg.textContent = d.error || "読みこめませんでした（" + r.status + "）"; out.innerHTML = ""; return; }
+    try { sessionStorage.setItem("fbkey", keyIn.value); } catch {}
+    const by = {};
+    for (const row of d.rows) (by[row.lesson] ||= []).push(row);
+    msg.textContent = `感想 ${d.rows.length} 件`;
+    out.innerHTML = order.filter((o) => by[o.key]).map((o) => {
+      const rows = by[o.key];
+      const cnt = [0, 0, 0, 0, 0, 0];
+      rows.forEach((r) => cnt[r.rating]++);
+      const avg = rows.reduce((a, r) => a + r.rating, 0) / rows.length;
+      const max = Math.max(...cnt);
+      const notes = rows.filter((r) => r.note);
+      return `<section class="card"><h2>${esc(o.name)}</h2>
+        <div class="meta">${rows.length} 件 ・ 平均 ${avg.toFixed(1)}（1 かんたん 〜 5 むずかしい）</div>
+        <div class="bar">${[1, 2, 3, 4, 5].map((n) => `<div style="height:${max ? (cnt[n] / max) * 100 : 0}%"><span>${n}: ${cnt[n]}</span></div>`).join("")}</div>
+        ${notes.length ? `<ul class="notes">${notes.map((r) => `<li>【${r.rating}】${esc(r.note)} <small>${esc(r.updated_at.slice(0, 10))}</small></li>`).join("")}</ul>` : ""}
+      </section>`;
+    }).join("") || "<p>まだ感想はありません。</p>";
+  }
+  document.getElementById("f").onsubmit = (e) => { e.preventDefault(); load(); };
+  if (keyIn.value) load();
+</script>
+</body>
+</html>

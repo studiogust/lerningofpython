@@ -1,0 +1,15 @@
+// Cloudflare Workers の設定（GitHub に push すると自動でデプロイされる）
+{
+  "name": "lerningofpython",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  // レッスンの感想（5段階評価とメモ）を貯めるデータベース。初回デプロイ時に自動で作られる
+  "d1_databases": [
+    { "binding": "DB", "database_name": "lerningofpython-feedback" }
+  ]
+}

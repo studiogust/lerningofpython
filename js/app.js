@@ -11,9 +11,67 @@ const app = document.getElementById("app");
 
 // ── 進み具合（このブラウザの中だけに保存） ──
 const KEY = "nyoro-python-progress-v1";
-let prog = { done: {}, tries: {}, quiz: {}, play: "" };
+let prog = { done: {}, tries: {}, quiz: {}, play: "", fb: {} };
 try { prog = { ...prog, ...JSON.parse(localStorage.getItem(KEY) || "{}") }; } catch {}
 function save() { try { localStorage.setItem(KEY, JSON.stringify(prog)); } catch {} }
+// 感想を送る時の、名前のかわりの番号（この端末だけのランダムな文字）
+function deviceId() {
+  if (!/^[a-z0-9]{16,40}$/.test(prog.device || "")) {
+    const a = new Uint8Array(12);
+    crypto.getRandomValues(a);
+    prog.device = Array.from(a, (x) => x.toString(36).padStart(2, "0")).join("").slice(0, 24);
+    save();
+  }
+  return prog.device;
+}
+const FB_WORDS = ["", "かんたん", "ややかんたん", "ふつう", "ややむずかしい", "むずかしい"];
+function feedbackBox(key) {
+  const f = prog.fb[key] || {};
+  return `<div class="fb" id="fb">
+    <p class="fb-q">このレッスン、どうだった？</p>
+    <div class="fb-scale" role="radiogroup" aria-label="むずかしさ">
+      ${[1, 2, 3, 4, 5].map((n) => `<button type="button" role="radio" aria-checked="${f.rating === n}" aria-label="${FB_WORDS[n]}" data-r="${n}"${f.rating === n ? ' class="on"' : ""}>${n}</button>`).join("")}
+    </div>
+    <div class="fb-ends"><span>かんたん</span><span>むずかしい</span></div>
+    <label class="fb-note">どこでつまずいた？（書かなくてもOK）
+      <textarea maxlength="300" rows="2" placeholder="例：for の中の range がよくわからなかった">${esc(f.note || "")}</textarea>
+    </label>
+    <p class="fb-warn">名前や学校名など、自分のことがわかる内容は書かないでね。</p>
+    <button class="btn" type="button" id="fbSend">${f.sent ? "送りなおす" : "送る"}</button>
+    <span class="fb-msg" aria-live="polite">${f.sent ? "送りました。ありがとう！" : ""}</span>
+  </div>`;
+}
+function hydrateFeedback(key) {
+  const box = document.getElementById("fb");
+  const msg = box.querySelector(".fb-msg");
+  let rating = (prog.fb[key] || {}).rating || 0;
+  box.querySelectorAll("[data-r]").forEach((b) => {
+    b.onclick = () => {
+      rating = +b.dataset.r;
+      box.querySelectorAll("[data-r]").forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-checked", x === b); });
+      msg.textContent = FB_WORDS[rating];
+    };
+  });
+  box.querySelector("#fbSend").onclick = async () => {
+    if (!rating) { msg.textContent = "1〜5 のどれかをえらんでね"; return; }
+    const note = box.querySelector("textarea").value.trim().slice(0, 300);
+    const btn = box.querySelector("#fbSend");
+    btn.disabled = true;
+    msg.textContent = "送っています…";
+    try {
+      const r = await fetch("/api/feedback", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ device: deviceId(), lesson: key, rating, note }) });
+      if (!r.ok) throw new Error(r.status);
+      prog.fb[key] = { rating, note, sent: true };
+      save();
+      msg.textContent = "送りました。ありがとう！";
+      btn.textContent = "送りなおす";
+    } catch {
+      msg.textContent = "送れませんでした。インターネットにつながっているか確かめて、もう一度おしてね";
+    } finally {
+      btn.disabled = false;
+    }
+  };
+}
 
 // ── ヘッダー ──
 document.getElementById("logo").innerHTML = `${mascot(36)}<span>はじめてのPython</span>`;
@@ -240,6 +298,7 @@ function pageLesson(li) {
       <p>${prog.done[li] ? "このレッスンはクリア済みです！" : "最後まで読んだら、クリアのしるしを付けよう。"}</p>
       <button class="btn main" type="button" id="clearBtn">${prog.done[li] ? "✓ クリア済み" : "★ このレッスンをクリア！"}</button>
     </div>
+    ${feedbackBox(L.label || "L" + li)}
     <nav class="lnav">
       ${li > 0 ? `<a href="#lesson-${li - 1}">← ${esc(LESSONS[li - 1].title)}</a>` : `<a href="#home">← レッスン一覧</a>`}
       ${li < LESSONS.length - 1 ? `<a class="next" href="#lesson-${li + 1}">次へ：${esc(LESSONS[li + 1].title)} →</a>` : `<a class="next" href="#play">自由に書いてみる →</a>`}
@@ -254,6 +313,7 @@ function pageLesson(li) {
     if (b.t === "quiz") hydrateQuiz(app.querySelector(`[data-quiz="${li}-${bi}"]`), b);
     if (b.t === "try") hydrateTry(app.querySelector(`[data-try="${li}-${bi}"]`), b, li);
   });
+  hydrateFeedback(L.label || "L" + li);
   document.getElementById("clearBtn").onclick = () => {
     prog.done[li] = true;
     save();
