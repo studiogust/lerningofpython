@@ -371,3 +371,4 @@ pre.sample { font-family: var(--mono); background: var(--codebg); color: var(--c
 .chk label { display: flex; gap: 12px; align-items: flex-start; padding: 10px 4px; border-bottom: 1px solid var(--line); cursor: pointer; }
 .chk input { width: 22px; height: 22px; margin: 4px 0 0; flex: none; accent-color: #1f8f4b; }
 @media (max-width: 640px) { .st-g { grid-template-columns: minmax(0, 1fr); } .st-vars { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); } .bt-cells b { font-size: 17px; height: 50px; } }
+@media (max-width: 640px) { .lesson .tbl td:first-child { white-space: normal; } .lesson .tbl td, .lesson .tbl th { min-width: 6.5em; padding: 8px 9px; } .lesson .bt .tbl td, .lesson .st-tr .tbl td, .lesson .bt .tbl th, .lesson .st-tr .tbl th { min-width: 0; white-space: nowrap; } }
