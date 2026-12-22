@@ -309,3 +309,65 @@ pre.sample { font-family: var(--mono); background: var(--codebg); color: var(--c
 .langsw { display: inline-flex; border: 2px solid var(--line); border-radius: 999px; overflow: hidden; margin: 14px 0 0; }
 .langsw button { border: 0; background: var(--card); color: var(--ink); padding: 8px 16px; font-weight: 800; min-height: 44px; }
 .langsw button.on { background: var(--band); color: #fff; }
+
+/* ── 課題完成編の部品 ── */
+.lhead.brg { background: #0f5a57; }
+.w-t { font-weight: 800; display: flex; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.w-t .cnt { font-size: 14px; color: var(--sub); white-space: nowrap; }
+.sheet { margin: 18px 0; background: #fffdf5; color: #1b2440; border: 2px solid #d9cfae; border-radius: 6px; padding: 18px 18px 14px; }
+.sheet-t { font-size: 20px; font-weight: 800; }
+.lesson .sheet-h { margin: 2px 0 10px; font-size: 13px; color: #6a6248; }
+.sheet button { display: block; width: 100%; text-align: left; background: none; border: 0; border-top: 1px dashed #d9cfae; padding: 10px 4px; min-height: 48px; color: inherit; line-height: 1.55; }
+.sheet button:hover { background: #fbf4dc; }
+.sheet .e { display: block; font-weight: 600; }
+.sheet .j { display: block; font-size: 15px; color: #4b4a55; margin-top: 4px; }
+.sheet .j b { display: block; color: #0f5a57; }
+.drill, .steps, .tlog { border: 2px solid var(--line); border-radius: 16px; padding: 14px 16px 16px; margin: 20px 0; }
+.d-from { margin-bottom: 10px; }
+.d-from span { font-size: 13px; font-weight: 800; color: var(--sub); display: block; }
+.d-from code { display: inline-block; font-size: 17px; padding: 6px 12px; font-weight: 600; }
+.choices button.ja { font-family: inherit; }
+.why .btn { margin-top: 10px; }
+.d-sofar { margin-top: 16px; font-size: 13px; font-weight: 800; color: var(--sub); }
+.d-ok { font-weight: 800; color: var(--green); }
+.st-g { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 12px; }
+.st-code { margin: 0; background: var(--codebg); color: var(--codeink); border-radius: 10px; padding: 10px 0; font: 500 15px/1.8 var(--mono); overflow-x: auto; }
+.st-code span { display: block; padding: 0 14px; white-space: pre; border-left: 4px solid transparent; }
+.st-code .on { background: #2a4a86; border-color: #ffd43b; }
+.st-vars { display: grid; gap: 6px; align-content: start; }
+.st-vars div { display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 2px solid var(--line); border-radius: 10px; padding: 4px 12px; font-family: var(--mono); }
+.st-vars span { color: var(--sub); font-size: 14px; }
+.st-vars b { overflow-wrap: anywhere; text-align: right; }
+.st-vars .none b { font: 500 13px "M PLUS Rounded 1c", sans-serif; color: var(--sub); }
+.st-vars .chg { border-color: var(--yel); background: light-dark(#fff7d1, #2b2610); }
+.lesson .st-note { min-height: 3.4em; margin: 12px 0 6px; }
+.st-note .g { color: var(--green); } .st-note .r { color: var(--coral); }
+.st-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn:disabled { opacity: .45; cursor: default; }
+.st-tr { margin-top: 12px; font-size: 14px; }
+.st-tr summary { cursor: pointer; font-weight: 700; color: var(--blue); }
+.bt-p { display: flex; flex-wrap: wrap; gap: 6px; }
+.bt-p button { border: 2px solid var(--line); background: none; color: inherit; border-radius: 999px; padding: 4px 14px; min-height: 40px; font-size: 14px; font-weight: 700; }
+.bt-p button.on { background: var(--band); color: #fff; border-color: transparent; }
+.bt-cells { display: flex; gap: 8px; margin: 18px 0 4px; }
+.bt-cells div { flex: 1; max-width: 110px; text-align: center; }
+.bt-cells b { display: grid; place-items: center; height: 58px; font-size: 20px; background: var(--card); border: 3px solid var(--line); border-radius: 12px; }
+.bt-cells span { font: 500 13px var(--mono); color: var(--sub); }
+.bt-cells .on b { border-color: var(--yel); }
+.bt-cells .sw b { border-color: var(--coral); }
+.bt-cells .fix b { border-color: var(--green); }
+.bt .tbl td, .st-tr .tbl td { white-space: nowrap; font-family: var(--mono); font-weight: 500; }
+.savebar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+.save-msg { font-size: 14px; font-weight: 700; color: var(--green); }
+.tlog fieldset { border: 0; border-top: 1px solid var(--line); margin: 0; padding: 12px 0; }
+.tlog legend { font-weight: 800; padding: 0 10px 0 0; }
+.lesson .tlog p { margin: 0 0 6px; font-size: 15px; }
+.tlog small { display: block; color: var(--sub); }
+.tlog label { display: block; font-size: 14px; font-weight: 700; margin-top: 8px; }
+.tlog textarea { display: block; width: 100%; margin-top: 2px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: inherit; font: 500 16px/1.5 var(--mono); resize: vertical; }
+.tl-r { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.tl-r button { border: 2px solid var(--line); background: none; color: inherit; border-radius: 999px; padding: 4px 16px; min-height: 44px; font-size: 14px; font-weight: 700; }
+.tl-r .on[data-v=Pass] { background: #1f8f4b; color: #fff; } .tl-r .on[data-v=Fail] { background: #c23c2d; color: #fff; }
+.chk label { display: flex; gap: 12px; align-items: flex-start; padding: 10px 4px; border-bottom: 1px solid var(--line); cursor: pointer; }
+.chk input { width: 22px; height: 22px; margin: 4px 0 0; flex: none; accent-color: #1f8f4b; }
+@media (max-width: 640px) { .st-g { grid-template-columns: minmax(0, 1fr); } .st-vars { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); } .bt-cells b { font-size: 17px; height: 50px; } }

@@ -1,6 +1,7 @@
 // カリキュラム（レッスンの中身）
 import { GAME_LESSONS, RACING, TETRIS, TTT_TAP } from "./games.js";
 import { IGCSE_LESSONS } from "./igcse.js";
+import { BRIDGE_LESSONS } from "./bridge.js";
 
 // ブロックの種類:
 //  p=文章  h=小見出し  fig=図解  code=動かせる例  say=ニョロのひとこと  point=大事なポイント
@@ -14,6 +15,7 @@ export const PARTS = [
   { name: "道具をふやす", lessons: [10, 11] },
   { name: "ゲームを作る", lessons: [12, 13] },
   { name: "IGCSE授業サポート編", lessons: [24, 25, 26, 27, 28], igc: true },
+  { name: "課題完成編：疑似コード → Python", lessons: [29, 30, 31, 32, 33, 34, 35], brg: true },
   { name: "ゲームを作ろう編", lessons: [14, 15, 16, 17, 18, 19, 20, 21, 22, 23], dev: true },
 ];
 
@@ -375,6 +377,7 @@ export const LESSONS = [
 
 LESSONS.push(...GAME_LESSONS);
 LESSONS.push(...IGCSE_LESSONS);
+LESSONS.push(...BRIDGE_LESSONS); // 番号（URLと進み具合）を変えないため、必ず最後に足す
 
 // 自由に書くページのお手本
 export const TEMPLATES = [

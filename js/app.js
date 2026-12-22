@@ -6,6 +6,7 @@ import { GAME_SOON, LINE_COMPARE } from "./games.js";
 import { ERROR_DICT, explain } from "./errors.js";
 import { createEditor, stopActive, esc } from "./editor.js";
 import * as py from "./runner.js";
+import { isWidget, hydrateWidget, saveBar } from "./widgets.js";
 
 const app = document.getElementById("app");
 
@@ -83,8 +84,11 @@ py.onStatus((s) => {
 
 // ── ブロックの描画 ──
 const lab = (i) => LESSONS[i].label || String(i);
+// 進む順番は、トップページに並んでいる順
+const ORDER = PARTS.flatMap((p) => p.lessons);
 function block(b, li, bi) {
   const dev = !!LESSONS[li].dev;
+  if (isWidget(b.t)) return `<div data-w="${li}-${bi}"></div>`;
   switch (b.t) {
     case "lines": {
       const max = Math.max(...LINE_COMPARE.map((r) => r.n));
@@ -107,7 +111,8 @@ function block(b, li, bi) {
       return `<section class="try${b.case ? " case" : ""}" data-try="${li}-${bi}">
         <div class="try-head"><span>${b.case ? "ケーススタディ" : "練習問題"} ${esc(b.id)}</span>${prog.tries[b.id] ? '<span class="ok">クリア済み</span>' : ""}</div>
         <div class="try-body">
-          <div class="try-q">${b.q}</div>
+          <div class="try-q"${b.ja ? ' lang="en"' : ""}>${b.q}</div>
+          ${b.ja ? `<details class="try-en"><summary>日本語で確かめる</summary><p style="font-family:inherit">${esc(b.ja)}</p></details>` : ""}
           ${b.en ? `<details class="try-en"><summary>英語の授業だと、こんなふうに書かれるよ</summary><p>${esc(b.en)}</p></details>` : ""}
           <div class="try-ed"></div>
           <div class="try-tools">
@@ -115,6 +120,7 @@ function block(b, li, bi) {
             <button class="btn" type="button" data-act="hint">ヒント</button>
             <button class="btn" type="button" data-act="answer">答えを見る</button>
           </div>
+          ${b.save ? '<div class="try-save"></div>' : ""}
           <div class="try-res"></div>
         </div>
       </section>`;
@@ -141,6 +147,7 @@ function runWithTimeout(code, answers, ms = 8000, lang = "python") {
   });
 }
 async function checkTry(b, code) {
+  if (/____/.test(code)) return { ok: false, msg: "まだ <code>____</code> が残っているよ。全部書きかえてから、もう一度押してね。" };
   for (const t of b.tests) {
     const r = await runWithTimeout(t.after ? code + "\n\n# ---- 答え合わせ用 ----\n" + t.after + "\n" : code, t.in || [], 8000, b.lang || "python");
     const when = t.in && t.in.length ? `「${t.in.join("」「")}」と入力した時、` : "";
@@ -186,7 +193,8 @@ const PRAISE = ["正解！ すごい！", "やったね、正解！", "かんぺ
 function hydrateTry(sec, b, li) {
   const ed = createEditor(sec.querySelector(".try-ed"), { code: b.starter, file: b.file || (b.lang === "pseudo" ? `練習${b.id}.txt` : `練習${b.id}.py`), lang: b.lang || "python" });
   const res = sec.querySelector(".try-res");
-  let hintN = 0;
+  let hintN = 0, tried = false;
+  if (b.save) saveBar(sec.querySelector(".try-save"), ed, b.save);
   sec.querySelector('[data-act="check"]').onclick = async (e) => {
     const btn = e.currentTarget;
     stopActive("（答え合わせをするので止めました）");
@@ -194,6 +202,7 @@ function hydrateTry(sec, b, li) {
     res.innerHTML = `<div class="result wait">${py.getStatus() === "ready" ? "チェック中…" : "Pythonを準備してからチェックします…"}</div>`;
     const r = await checkTry(b, ed.code);
     btn.disabled = false;
+    if (ed.code.trim() !== b.starter.trim()) tried = true;
     if (r.ok) {
       prog.tries[b.id] = true;
       save();
@@ -212,6 +221,12 @@ function hydrateTry(sec, b, li) {
   };
   sec.querySelector('[data-act="answer"]').onclick = (e) => {
     if (res.querySelector(".answer")) return;
+    // すぐに答えを見ないで、まず自分で考える時間を作る（もう一度押せば見られる）
+    if (!tried && !hintN && !prog.tries[b.id]) {
+      tried = true;
+      res.insertAdjacentHTML("beforeend", `<div class="hint">まずは「ヒント」を1つ見るか、とちゅうまででいいから自分で書いてみよう。それでもこまったら、もう一度「答えを見る」を押してね。</div>`);
+      return;
+    }
     res.insertAdjacentHTML("beforeend", `<div class="answer"><b>答えの例</b>（ほかの書き方でも正解の場合があります）<pre>${esc(b.answer)}</pre><button class="btn" type="button" style="margin-top:8px">この答えをエディタに入れる</button></div>`);
     res.querySelector(".answer button").onclick = () => ed.setCode(b.answer);
   };
@@ -234,7 +249,7 @@ function hydrateQuiz(el, b) {
 // ── ページ：ホーム ──
 function pageHome() {
   const doneN = LESSONS.filter((_, i) => prog.done[i]).length;
-  const nextL = LESSONS.findIndex((_, i) => !prog.done[i]);
+  const nextL = ORDER.find((i) => !prog.done[i]) ?? -1;
   const contLabel = (i) => (LESSONS[i].label ? LESSONS[i].label : `レッスン${i}`);
   const cont = nextL === -1 ? 0 : nextL;
   app.innerHTML = `
@@ -262,10 +277,11 @@ print(f"やあ、{name}さん！")</pre>
     </div>
     <div class="prog"><span>クリアしたレッスン ${doneN} / ${LESSONS.length}</span><div class="bar"><i style="width:${(doneN / LESSONS.length) * 100}%"></i></div></div>
     ${PARTS.map((p, pi) => `
-      <div class="part"><h2>${esc(p.name)}</h2><span>${p.dev ? "上級編" : p.igc ? "授業サポート" : `パート${pi + 1}`}</span></div>
+      <div class="part"><h2>${esc(p.name)}</h2><span>${p.dev ? "上級編" : p.igc ? "授業サポート" : p.brg ? "学校の課題を自分で仕上げる" : `パート${pi + 1}`}</span></div>
       ${p.igc ? `<div class="dev-banner" style="background:#7a2e3b">${mascot(84)}<div><b>Cambridge IGCSE Computer Science の授業に合わせた編</b><p>英語の疑似コード（pseudocode）を日本語で読みとき、Python と並べて動かします。疑似コードもそのまま実行できます。</p></div></div>` : ""}
+      ${p.brg ? `<div class="dev-banner" style="background:#0f5a57">${mascot(84)}<div><b>「読める」から「自分で作って提出できる」へ</b><p>英語の課題プリントの読み方から、疑似コードを Python に直す練習、バブルソート、テストとデバッグ、提出するファイルの作り方まで、小さなステップで進みます。</p></div></div>` : ""}
       ${p.dev ? `<div class="dev-banner">${mascotDev(84)}<div><b>卒業したら、本物のゲーム作りへ</b><p>ニョロが開発者モードに進化！ ○×ゲーム、3レーン・レーシング、そしてテトリスを、インストールなしでブラウザの中で作ります。</p></div></div>` : ""}
-      <div class="cards"${p.dev || p.igc ? ' style="margin-top:14px"' : ""}>${p.lessons.map((i) => `
+      <div class="cards"${p.dev || p.igc || p.brg ? ' style="margin-top:14px"' : ""}>${p.lessons.map((i) => `
         <a class="card${prog.done[i] ? " done" : ""}" href="#lesson-${i}">
           <span class="no">${prog.done[i] ? "✓" : lab(i)}</span>
           <b>${esc(LESSONS[i].title)}</b>
@@ -285,9 +301,10 @@ print(f"やあ、{name}さん！")</pre>
 function pageLesson(li) {
   const L = LESSONS[li];
   if (!L) return pageHome();
+  const oi = ORDER.indexOf(li), prevI = ORDER[oi - 1], nextI = ORDER[oi + 1];
   app.innerHTML = `
-  <section class="lhead${L.dev ? " dev" : ""}${L.igc ? " igc" : ""}"><div class="lhead-in">
-    <span class="num">${L.dev ? `ゲームを作ろう編 ${L.label}` : L.igc ? `IGCSE授業サポート編 ${L.label}` : `レッスン ${li} / 13`}</span>
+  <section class="lhead${L.dev ? " dev" : ""}${L.igc ? " igc" : ""}${L.brg ? " brg" : ""}"><div class="lhead-in">
+    <span class="num">${L.dev ? `ゲームを作ろう編 ${L.label}` : L.igc ? `IGCSE授業サポート編 ${L.label}` : L.brg ? `課題完成編 ${L.label}` : `レッスン ${li} / 13`}</span>
     <h1>${esc(L.title)}</h1>
     <div class="en">${esc(L.en)}</div>
     <div class="goal"><b>今日のゴール：</b>${esc(L.goal)}</div>
@@ -300,8 +317,8 @@ function pageLesson(li) {
     </div>
     ${feedbackBox(L.label || "L" + li)}
     <nav class="lnav">
-      ${li > 0 ? `<a href="#lesson-${li - 1}">← ${esc(LESSONS[li - 1].title)}</a>` : `<a href="#home">← レッスン一覧</a>`}
-      ${li < LESSONS.length - 1 ? `<a class="next" href="#lesson-${li + 1}">次へ：${esc(LESSONS[li + 1].title)} →</a>` : `<a class="next" href="#play">自由に書いてみる →</a>`}
+      ${prevI !== undefined ? `<a href="#lesson-${prevI}">← ${esc(LESSONS[prevI].title)}</a>` : `<a href="#home">← レッスン一覧</a>`}
+      ${nextI !== undefined ? `<a class="next" href="#lesson-${nextI}">次へ：${esc(LESSONS[nextI].title)} →</a>` : `<a class="next" href="#play">自由に書いてみる →</a>`}
     </nav>
   </article>`;
   L.blocks.forEach((b, bi) => {
@@ -310,6 +327,7 @@ function pageLesson(li) {
       createEditor(app.querySelector(`[data-ps="${li}-${bi}"]`), { code: b.ps, lang: "pseudo" });
       createEditor(app.querySelector(`[data-py="${li}-${bi}"]`), { code: b.py });
     }
+    if (isWidget(b.t)) hydrateWidget(app.querySelector(`[data-w="${li}-${bi}"]`), b, prog, save);
     if (b.t === "quiz") hydrateQuiz(app.querySelector(`[data-quiz="${li}-${bi}"]`), b);
     if (b.t === "try") hydrateTry(app.querySelector(`[data-try="${li}-${bi}"]`), b, li);
   });
@@ -319,7 +337,7 @@ function pageLesson(li) {
     save();
     const c = app.querySelector(".clear");
     c.classList.add("done");
-    c.querySelector("p").textContent = li === 13 ? "卒業おめでとう！ 次は IGCSE授業サポート編 か ゲームを作ろう編 へ！" : L.label === "G10" ? "ゲームを作ろう編もクリア！ 本当におつかれさま！" : L.label === "I5" ? "IGCSE授業サポート編 クリア！ 授業でも使ってみよう。" : "クリアおめでとう！ 次のレッスンへ進もう。";
+    c.querySelector("p").textContent = li === 13 ? "卒業おめでとう！ 次は IGCSE授業サポート編 か ゲームを作ろう編 へ！" : L.label === "G10" ? "ゲームを作ろう編もクリア！ 本当におつかれさま！" : L.label === "I5" ? "IGCSE授業サポート編 クリア！ 次は課題完成編で、学校の課題を自分で仕上げる練習をしよう。" : L.label === "P7" ? "課題完成編 クリア！ 学校の課題も、同じやり方で進められるよ。" : "クリアおめでとう！ 次のレッスンへ進もう。";
     c.querySelector("button").textContent = "✓ クリア済み";
   };
 }
@@ -335,6 +353,7 @@ function pagePlay() {
     <p style="margin-bottom:0"><b>お手本を読みこむ：</b></p>
     <div class="tpl">${tpls.map((t, i) => `<button class="btn" type="button" data-t="${i}">${esc(t.name)}</button>`).join("")}</div>
     <div id="playEd"></div>
+    <div id="playSave"></div>
     <div class="say">${mascot(56)}<div>お手本を読みこむと、今書いているコードは消えるので注意してね。Ctrl + Enter でも実行できるよ。${lang === "pseudo" ? "疑似コードの宿題を、出す前にここで動かして確かめるのもおすすめ！" : ""}</div></div>
   </div>`;
   const key = lang === "pseudo" ? "playPs" : "play";
@@ -345,6 +364,7 @@ function pagePlay() {
     lang,
     onChange: (v) => { clearTimeout(t); t = setTimeout(() => { prog[key] = v; save(); }, 400); },
   });
+  saveBar(app.querySelector("#playSave"), ed, lang === "pseudo" ? "my_pseudocode" : "my_program", lang === "pseudo" ? "txt" : "py");
   app.querySelectorAll("[data-t]").forEach((b) => (b.onclick = () => ed.setCode(tpls[+b.dataset.t].code)));
   app.querySelectorAll("[data-l]").forEach((b) => (b.onclick = () => { prog.playLang = b.dataset.l; save(); pagePlay(); }));
 }
@@ -389,7 +409,7 @@ function pageWords() {
   const draw = () => {
     const s = q.value.trim().toLowerCase();
     const hit = (x) => !s || Object.values(x).join(" ").toLowerCase().includes(s);
-    wl.innerHTML = rows.filter(hit).map((r) => `<div><b>${esc(r.e)}</b><span>${esc(r.j)}</span><small>${r.d ? esc(r.d) + " ・ " : ""}<a href="#lesson-${r.li}">レッスン${r.li}</a></small></div>`).join("") || "<p>見つかりませんでした。</p>";
+    wl.innerHTML = rows.filter(hit).map((r) => `<div><b>${esc(r.e)}</b><span>${esc(r.j)}</span><small>${r.d ? esc(r.d) + " ・ " : ""}<a href="#lesson-${r.li}">${LESSONS[r.li].label || "レッスン" + r.li}</a></small></div>`).join("") || "<p>見つかりませんでした。</p>";
     el.innerHTML = ens.filter(hit).map((r) => `<div><span class="e">${esc(r.e)}</span><span class="j">${esc(r.j)}</span></div>`).join("");
   };
   q.addEventListener("input", draw);

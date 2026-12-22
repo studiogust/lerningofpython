@@ -44,6 +44,20 @@ const txt = (x, y, s, size = 18, cls = "t", anchor = "middle", weight = 500) =>
 const diamond = (cx, cy, w, h, cls = "y") => `<path class="${cls}" d="M${cx} ${cy - h / 2} L${cx + w / 2} ${cy} L${cx} ${cy + h / 2} L${cx - w / 2} ${cy} Z"/>`;
 
 export const FIGS = {
+  idxmap: () =>
+    svg(640, 236, `
+      ${txt(96, 52, "疑似コード", 15, "t", "middle", 700)}${txt(96, 72, "1から", 14, "r", "middle", 700)}
+      ${txt(96, 186, "Python", 15, "t", "middle", 700)}${txt(96, 206, "0から", 14, "b2", "middle", 700)}
+      ${["Ana", "Ben", "Mia"].map((n, i) => {
+        const x = 180 + i * 150;
+        return `${txt(x + 60, 60, `Names[${i + 1}]`, 17, "t m", "middle", 700)}${arrow(x + 60, 68, x + 60, 90, "k")}
+          ${box(x, 94, 120, 56, "b", 8)}<rect class="bx" x="${x + 10}" y="102" width="100" height="40" rx="6"/>${txt(x + 60, 129, n, 20, "t", "middle", 700)}
+          ${arrow(x + 60, 176, x + 60, 154, "k")}${txt(x + 60, 196, `names[${i}]`, 17, "t m", "middle", 700)}`;
+      }).join("")}
+      ${txt(390, 26, "同じ箱を、ちがう番号で呼んでいる", 16, "t", "middle", 700)}
+      ${txt(390, 226, "Python の番号 ＝ 疑似コードの番号 − 1", 15, "t", "middle", 700)}
+    `, "疑似コードの配列は1番から、Pythonのリストは0番から。同じ箱を指している"),
+
   rotate: () => {
     const cell = (ox, oy, pts, cls, c = 30) => pts.map(([x, y]) => `<rect class="${cls}" x="${ox + x * c}" y="${oy + y * c}" width="${c - 3}" height="${c - 3}" rx="5"/>`).join("") +
       `<circle class="r" cx="${ox + 13}" cy="${oy + 13}" r="5"/>`;

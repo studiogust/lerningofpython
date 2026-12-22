@@ -419,6 +419,12 @@ export function createEditor(host, { code = "", file, onChange, extraButtons = "
 
   return {
     get code() { return ta.value; },
+    // 実行結果の文字（サイトからのお知らせは入れない）
+    get output() {
+      const c = out.cloneNode(true);
+      c.querySelectorAll(".sys, .con-hint, .con-in").forEach((x) => x.remove());
+      return c.textContent;
+    },
     setCode,
     showError,
     clearOutput() { errBox.hidden = true; con.hidden = true; badLine = null; paint(); },

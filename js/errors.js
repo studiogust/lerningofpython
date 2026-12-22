@@ -124,6 +124,9 @@ export function explain(err, src = "") {
   if (t === "SyntaxError" || t === "IndentationError" || t === "TabError") {
     body = syntaxDetail(msg, src);
     if (t === "TabError") body = "タブとスペースが混ざっています。字下げはスペース4つにそろえましょう。";
+  } else if (t === "NameError" && /'_{2,}'/.test(err.msg)) {
+    title = "まだ ____ が残っているよ";
+    body = "<code>____</code> は「ここを自分で書きかえてね」という印です。正しいコードに書きかえてから、もう一度実行しよう。";
   } else if (t === "NameError") {
     const m = msg.match(/name '(.+?)' is not defined/);
     const n = m ? m[1] : "";
