@@ -54,7 +54,39 @@ def _pfmt(v):
         return "TRUE"
     if v is False:
         return "FALSE"
+    if isinstance(v, float):
+        # 試験のトレース表と同じく、5.0 は 5、0.1 + 0.2 は 0.3 のように見せる
+        if v.is_integer():
+            return str(int(v))
+        return f"{v:.10f}".rstrip("0").rstrip(".")
     return str(v)
+
+
+def _as(typ, v, name):
+    # DECLARE した型と合わない値を入れようとしたら、エラーにする
+    def bad(what):
+        raise TypeError(f"{name} は {typ} と宣言されているので、{what} は入れられません")
+    if typ == "INTEGER":
+        if isinstance(v, bool) or not isinstance(v, (int, float)):
+            bad(f"「{_pfmt(v)}」（{'BOOLEAN' if isinstance(v, bool) else '文字'}）")
+        if isinstance(v, float):
+            bad(f"小数（REAL）の値 {_pfmt(v)}。整数のわり算なら DIV(A, B) を使おう")
+        return v
+    if typ == "REAL":
+        if isinstance(v, bool) or not isinstance(v, (int, float)):
+            bad(f"「{_pfmt(v)}」（{'BOOLEAN' if isinstance(v, bool) else '文字'}）")
+        return float(v)
+    if typ in ("STRING", "CHAR"):
+        if not isinstance(v, str):
+            bad(f"{'数' if not isinstance(v, bool) else 'BOOLEAN の値'} {_pfmt(v)}。文字として入れるなら \"{_pfmt(v)}\" のように \" で囲もう")
+        if typ == "CHAR" and len(v) > 1:
+            bad(f"2文字以上の「{v}」。CHAR は1文字だけです")
+        return v
+    if typ == "BOOLEAN":
+        if not isinstance(v, bool):
+            bad(f"「{_pfmt(v)}」。BOOLEAN には TRUE か FALSE を入れます")
+        return v
+    return v
 
 
 def _OUT(*args):
@@ -241,7 +273,7 @@ def _EOF(name):
     return _OPEN[name]["pos"] >= len(_FILES[name])
 
 
-ENV_NAMES = ["_Array", "_OUT", "_INPUT", "_range", "_ROUND", "_MOD", "_DIV", "_LENGTH", "_UCASE", "_LCASE",
+ENV_NAMES = ["_Array", "_as", "_OUT", "_INPUT", "_range", "_ROUND", "_MOD", "_DIV", "_LENGTH", "_UCASE", "_LCASE",
              "_SUBSTRING", "_LEFT", "_RIGHT", "_MID", "_RANDOM", "_INT", "_ASC", "_CHR", "_NUM_TO_STR",
              "_STR_TO_NUM", "_IS_NUM", "_OPENFILE", "_READFILE", "_WRITEFILE", "_CLOSEFILE", "_EOF"]
 
@@ -630,8 +662,13 @@ def translate(src):
             if toks[i].text == "=":
                 warns.append((n, "代入は = ではなく ← （または <-）で書くのが Cambridge 式です。試験では ← を使おう"))
             tg = target(toks[:i], n)
-            note_assign(ident(toks[0].text))
-            emit(d, f"{tg} = {expr(toks[i + 1:], n, '入れる値')}", n)
+            base = ident(toks[0].text)
+            note_assign(base)
+            val = expr(toks[i + 1:], n, '入れる値')
+            typ = types.get(base)
+            if typ in ("INTEGER", "REAL", "STRING", "CHAR", "BOOLEAN"):
+                val = f"_as({typ!r}, {val}, {toks[0].text!r})"
+            emit(d, f"{tg} = {val}", n)
 
     def note_local(nm):
         f = cur_func()
