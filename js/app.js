@@ -6,6 +6,7 @@ import { GAME_SOON, LINE_COMPARE } from "./games.js";
 import { ERROR_DICT, explain } from "./errors.js";
 import { createEditor, stopActive, esc } from "./editor.js";
 import * as py from "./runner.js";
+import { judge } from "./judge.js";
 import { isWidget, hydrateWidget, saveBar } from "./widgets.js";
 
 const app = document.getElementById("app");
@@ -133,14 +134,11 @@ function block(b, li, bi) {
 }
 
 // ── 練習問題のチェック ──
-function norm(s) {
-  return s.replace(/\r/g, "").replace(/[ \t]+$/gm, "").replace(/\s+$/, "");
-}
-function runWithTimeout(code, answers, ms = 8000, lang = "python") {
+function runWithTimeout(code, answers, ms = 8000, lang = "python", seed = 4242) {
   return new Promise((resolve) => {
     let outText = "";
     const timer = setTimeout(() => { py.stop(); resolve({ status: "timeout", out: outText }); }, ms);
-    py.run(code, { answers, seed: 4242, check: true, lang, onOut: (t) => { outText += t; } }).then((r) => {
+    py.run(code, { answers, seed, check: true, lang, onOut: (t) => { outText += t; } }).then((r) => {
       clearTimeout(timer);
       resolve({ ...r, out: outText });
     });
@@ -149,11 +147,11 @@ function runWithTimeout(code, answers, ms = 8000, lang = "python") {
 async function checkTry(b, code) {
   if (/____/.test(code)) return { ok: false, msg: "まだ <code>____</code> が残っているよ。全部書きかえてから、もう一度押してね。" };
   for (const t of b.tests) {
-    const r = await runWithTimeout(t.after ? code + "\n\n# ---- 答え合わせ用 ----\n" + t.after + "\n" : code, t.in || [], 8000, b.lang || "python");
+    const r = await runWithTimeout(t.after ? code + "\n\n# ---- 答え合わせ用 ----\n" + t.after + "\n" : code, t.in || [], 8000, b.lang || "python", t.seed);
     const when = t.in && t.in.length ? `「${t.in.join("」「")}」と入力した時、` : "";
     if (r.status === "timeout") return { ok: false, msg: `${when}プログラムが終わりませんでした。終わらないループになっていないかな？` };
     if (r.status === "stopped") return { ok: false, msg: "チェックが止まりました。もう一度押してみてね。" };
-    if (r.status === "need") return { ok: false, msg: `${when}もっと入力（input）を待っています。input() の回数が多すぎないかな？` };
+    if (r.status === "need") return { ok: false, msg: `${when}もっと入力を待っています。${b.lang === "pseudo" ? "INPUT" : "input()"} の回数が多すぎるか、正しい入力をはじいていないかな？` };
     if (r.status === "error" && r.error.type === "AssertionError" && r.error.msg) {
       return { ok: false, msg: `${when}${r.error.msg}` };
     }
@@ -161,29 +159,8 @@ async function checkTry(b, code) {
       const ex = explain(r.error, code);
       return { ok: false, msg: `${when}エラーが出ました：${ex.line ? ex.line + "行目 " : ""}${ex.title}`, out: r.out, err: r.error };
     }
-    const o = norm(r.out);
-    if (t.exact !== undefined && o !== t.exact) {
-      const A = o.split("\n"), B = t.exact.split("\n");
-      let k = 0;
-      while (k < Math.max(A.length, B.length) && A[k] === B[k]) k++;
-      const diff = k >= B.length ? `お手本は${B.length}行で終わりだけど、まだ表示が続いているよ。` : k >= A.length ? `${k + 1}行目からの表示が足りないよ。お手本では「${esc(B[k])}」が出るはず。` : `${k + 1}行目がちがうよ。あなたは「${esc(A[k])}」、お手本は「${esc(B[k])}」。`;
-      return { ok: false, msg: `${when}${diff}スペースや記号も見てみよう。`, out: o, expect: t.exact };
-    }
-    if (t.lines) {
-      const L = o.split("\n");
-      let i = 0;
-      for (const e of t.lines) {
-        while (i < L.length && !L[i].includes(e)) i++;
-        if (i >= L.length) return { ok: false, msg: `${when}「${e}」が表示されていないよ。`, out: o };
-        i++;
-      }
-    }
-    if (t.not) for (const n of t.not) if (o.includes(n)) return { ok: false, msg: `${when}「${n}」は表示されないはずだよ。`, out: o };
-    if (t.code && !t.code.test(code)) return { ok: false, msg: "結果は合っているけど、問題文で指定された書き方（変数・f文字列・for など）を使ってみよう。" };
-    if (t.fn) {
-      const v = t.fn(o, code);
-      if (v !== true) return { ok: false, msg: `${when}${v === false ? "結果がちがうみたい。" : v}`, out: o };
-    }
+    const v = judge(t, r.out, code);
+    if (v !== true) return { ok: false, ...v, msg: `${v.out === undefined ? "" : when}${v.msg}` };
   }
   return { ok: true };
 }

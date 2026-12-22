@@ -38,6 +38,7 @@
 | `tools/` | 疑似コード変換の元ファイル。編集したら `python3 tools/build_pseudo.py` を実行 |
 | `js/figs.js` | 図解（SVG） |
 | `js/app.js` | ページの切りかえ、答え合わせ、進み具合の保存 |
+| `js/judge.js` | 練習問題の答え合わせの判定 |
 | `js/editor.js` | コードを書く場所と実行結果の表示 |
 | `js/errors.js` | エラーの日本語解説、全角文字のチェック |
 | `js/runner.js` / `js/py-worker.js` | Pythonを動かす部分（ゲーム画面の `game` 道具箱もここ） |
